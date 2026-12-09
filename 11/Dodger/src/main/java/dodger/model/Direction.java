@@ -6,6 +6,11 @@ package dodger.model;
  *
  * A nézet a W/A/S/D billentyűket képezi le ezekre az irányokra; a modell
  * csak irányokat ismer, billentyűket nem.
+ *
+ * Publikus, mert a nézet ezzel küldi a parancsot (Game.press / release): egy
+ * változtathatatlan értéktípus nyugodtan része lehet az API szerződésének.
+ * Az elmozdulás (getDx, getDy) viszont a mozgás szabályához tartozik, ezért
+ * csomagszintű: a nézetnek nem kell, csak a modellnek.
  */
 public enum Direction {
     UP(0, -1),
@@ -21,11 +26,11 @@ public enum Direction {
         this.dy = dy;
     }
 
-    public int getDx() {
+    int getDx() {
         return dx;
     }
 
-    public int getDy() {
+    int getDy() {
         return dy;
     }
 

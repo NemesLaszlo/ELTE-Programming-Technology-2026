@@ -1,5 +1,8 @@
-package colorclicker;
+package colorclicker.db;
 
+import colorclicker.model.HighScore;
+import colorclicker.model.HighScoreRepository;
+import colorclicker.model.StorageException;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
@@ -20,26 +23,38 @@ import java.util.List;
  * - CODE-FIRST: a táblát a program hozza létre, ha még nincs.
  * - Minden művelet saját kapcsolatot nyit és zár (try-with-resources).
  * - Minden SQL PreparedStatement: a felhasználótól jövő név ? helyére kerül.
+ * - A tábla neve colorclicker_results, nem csak "results": a MySQL-ben több
+ *   alkalmazás (a Dodger, a 12. heti Diver, a beadandók) ugyanazt a
+ *   progtech adatbázist használja. Egy közös adatbázisban a táblanév
+ *   egyedi, az alkalmazás nevével kezdődik (prefix), különben két program
+ *   ugyanabba a táblába írna, vagy a CREATE TABLE IF NOT EXISTS egy másik
+ *   program más szerkezetű tábláját találná meg. Éles rendszerekben is így
+ *   szokás (vagy minden alkalmazás saját sémát/adatbázist kap).
+ *
+ * A db csomagban van: csak ez a csomag ismeri a java.sql-t. A model
+ * csomag interfészét (HighScoreRepository) valósítja meg, a függőség tehát
+ * a db felől mutat a model felé. A nézet (colorclicker.view) nem
+ * hivatkozik rá; a main (colorclicker.Colorclicker) köti össze a backenddel.
  */
 public class JdbcHighScoreRepository implements HighScoreRepository {
 
     private static final String CREATE_TABLE = """
-            CREATE TABLE IF NOT EXISTS results (
+            CREATE TABLE IF NOT EXISTS colorclicker_results (
                 name       VARCHAR(50) NOT NULL,
                 size       INTEGER     NOT NULL,
                 millis     BIGINT      NOT NULL,
                 created_at TIMESTAMP   NOT NULL
             )""";
     private static final String INSERT
-            = "INSERT INTO results (name, size, millis, created_at) VALUES (?, ?, ?, ?)";
+            = "INSERT INTO colorclicker_results (name, size, millis, created_at) VALUES (?, ?, ?, ?)";
     // A legjobb idő a legkisebb: ASC. Azonos időnél a korábbi előrébb.
     private static final String SELECT_BEST = """
             SELECT name, size, millis, created_at
-            FROM results
+            FROM colorclicker_results
             WHERE size = ?
             ORDER BY millis ASC, created_at ASC
             LIMIT ?""";
-    private static final String DELETE_ALL = "DELETE FROM results";
+    private static final String DELETE_ALL = "DELETE FROM colorclicker_results";
 
     private final String url;
     private final String user;

@@ -1,5 +1,9 @@
-package colorclicker;
+package colorclicker.view;
 
+import colorclicker.model.ColorClickerModel;
+import colorclicker.model.FieldDto;
+import colorclicker.model.GameStateDto;
+import colorclicker.model.Position;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.GridLayout;
@@ -15,8 +19,9 @@ import javax.swing.Timer;
  * A tábla felülete (az MV "V" betűje: a nézet). OPTIMALIZÁLT változat.
  *
  * A nézet felépíti a gombrácsot és az órát, az eseménykezelője meghívja a
- * modellt (Board.click), majd a modelltől visszakapott lista alapján CSAK A
- * VÁLTOZOTT gombokat frissíti. A nézetben nincs állapot és nincs szabály:
+ * backendet (a ColorClickerModel.click parancsot, ami a Board-nak
+ * továbbítja), majd a visszakapott lista alapján CSAK A VÁLTOZOTT gombokat
+ * frissíti, a backend pillanatképéből (GameStateDto, getState). A nézetben nincs állapot és nincs szabály:
  * nem tudja, hány mező színeződik ki, és milyen színnel, ezt mind a modell
  * dönti el.
  *
@@ -24,15 +29,24 @@ import javax.swing.Timer;
  * 1. ha a mezőre nem lehet kattintani (már színes), nem történik semmi;
  * 2. a modell kiszínezi a mezőt és a véletlen mezőket, és visszaadja a
  *    helyüket (5 mező);
- * 3. a nézet ezt az 5 gombot frissíti: a 20 × 20-as táblán 5-öt a 400
- *    helyett;
+ * 3. a nézet egy pillanatképet kér (getState), és abból ezt az 5 gombot
+ *    frissíti: a 20 × 20-as táblán 5-öt a 400 helyett;
  * 4. frissül az óra, és ha a modell szerint vége a játéknak, az óra megáll,
  *    és a BoardGUI szól az ablaknak (onGameOver): az kéri be a nevet, menti
  *    az eredményt az adatbázisba, és indít új játékot.
  *
- * Ez a 8. heti ColorclickerOptimized BoardGUI-ja; az egyetlen változás a
- * játék vége: üzenet helyett az onGameOver visszahívás. A BoardGUI így
- * nem tud az adatbázisról.
+ * Ez a 8. heti ColorclickerOptimized BoardGUI-ja, három változással:
+ * - a táblát NEM a BoardGUI hozza létre (new Board), hanem a backend
+ *   (ColorClickerModel.newGame); a BoardGUI a kész játékot kapja a
+ *   modellben, és a modell aktuális táblájának méretével épít gombrácsot;
+ * - a nézet nem a Board mezőit (Field) olvassa, hanem a módosíthatatlan
+ *   pillanatképet (GameStateDto, benne FieldDto-k): CSAK DTO-BÓL RAJZOL,
+ *   így a backend állapotát nem tudja megváltoztatni, és a Board belseje
+ *   átírható anélkül, hogy a nézethez nyúlni kellene;
+ * - a játék vége: üzenet helyett az onGameOver visszahívás.
+ * A BoardGUI csak a ColorClickerModel-t és a DTO-kat ismeri: a Board-ot és
+ * a Field-et nem is látja (csomagszintűek a colorclicker.model-ben, a
+ * fordító tiltja), sem a ranglistáról, sem az adatbázisról nem tud.
  *
  * @author pinter
  */
@@ -43,8 +57,11 @@ public class BoardGUI {
     /** Az óra ennyi ezredmásodpercenként frissül. */
     private static final int TIMER_DELAY = 10;
 
-    /** A modell: a tábla, a kattintások, az idő és a szabályok. */
-    private final Board board;
+    /**
+     * A backend: az aktuális játék (tábla, kattintások, idő, szabályok) és a
+     * ranglista. A BoardGUI ebből csak a játékot használja.
+     */
+    private final ColorClickerModel model;
     /** A gombok; buttons[sor][oszlop] a modell (sor, oszlop) mezője. */
     private final JButton[][] buttons;
     private final JPanel boardPanel;
@@ -59,14 +76,17 @@ public class BoardGUI {
     private final Runnable onGameOver;
 
     /**
-     * Felépíti a gombrácsot és az órát, és elindítja a játékot.
+     * Felépíti a gombrácsot és az órát a modell AKTUÁLIS játékához, és
+     * elindítja az óra kijelzését. A játékot előtte a hívónak kell
+     * elindítania (model.newGame).
      *
-     * @param boardSize a tábla mérete
+     * @param model a backend, benne a már elindított játékkal
      * @param onGameOver ezt hívja meg, amikor a tábla kiszíneződött
      */
-    public BoardGUI(int boardSize, Runnable onGameOver) {
+    public BoardGUI(ColorClickerModel model, Runnable onGameOver) {
+        this.model = model;
         this.onGameOver = onGameOver;
-        board = new Board(boardSize);
+        int boardSize = model.getState().size();
         boardPanel = new JPanel(new GridLayout(boardSize, boardSize));
         buttons = new JButton[boardSize][boardSize];
         for (int row = 0; row < boardSize; row++) {
@@ -96,50 +116,58 @@ public class BoardGUI {
     private void click(int row, int col) {
         // A már színes mezőre kattintás hatástalan. Ezt a modell dönti el,
         // a nézet csak megkérdezi.
-        if (!board.canClick(row, col)) {
+        if (!model.canClick(row, col)) {
             return;
         }
-        List<Position> changed = board.click(row, col);
+        List<Position> changed = model.click(row, col);
+        // A kattintás utáni állapot egyetlen pillanatképben.
+        GameStateDto state = model.getState();
         // Az optimalizálás: csak a változott gombokat frissítjük.
         for (Position position : changed) {
-            refreshField(position);
+            refreshField(state, position);
         }
         refreshTime();
-        if (board.isOver()) {
+        if (state.over()) {
             timer.stop();
             onGameOver.run();
         }
     }
 
     /**
-     * Egy gomb beállítása a modell megfelelő mezője alapján. Ez az egyetlen
-     * hely, ahol a nézet egy mező állapotát olvassa.
+     * Egy gomb beállítása a pillanatkép megfelelő mezője alapján. Ez az
+     * egyetlen hely, ahol a nézet egy mező állapotát olvassa.
      */
-    private void refreshField(Position position) {
-        Field field = board.get(position);
+    private void refreshField(GameStateDto state, Position position) {
+        FieldDto field = state.field(position);
         JButton button = buttons[position.row()][position.col()];
         if (field.isEmpty()) {
             button.setBackground(null);
             button.setText("");
         } else {
             // A modell egész számként tárolja a színt, a Color itt készül.
-            button.setBackground(new Color(field.getRgb()));
-            button.setText(String.valueOf(field.getNumber()));
+            button.setBackground(new Color(field.rgb()));
+            button.setText(String.valueOf(field.number()));
         }
     }
 
+    /**
+     * Az óra frissítése. Másodpercenként százszor fut, ezért nem kér teljes
+     * pillanatképet, csak az időt (model.getElapsedMillis, egy szám): mint
+     * egy könnyű státusz-lekérdezés a teljes állapot helyett.
+     */
     private void refreshTime() {
-        timeLabel.setText(board.getElapsedMillis() + " ms");
+        timeLabel.setText(model.getElapsedMillis() + " ms");
     }
 
     /**
-     * A teljes felület frissítése a modellből. Csak induláskor kell: utána
-     * minden kattintás pontosan a változott gombokat frissíti.
+     * A teljes felület frissítése egy pillanatképből. Csak induláskor kell:
+     * utána minden kattintás pontosan a változott gombokat frissíti.
      */
     private void refreshAll() {
-        for (int row = 0; row < board.getSize(); row++) {
-            for (int col = 0; col < board.getSize(); col++) {
-                refreshField(new Position(row, col));
+        GameStateDto state = model.getState();
+        for (int row = 0; row < state.size(); row++) {
+            for (int col = 0; col < state.size(); col++) {
+                refreshField(state, new Position(row, col));
             }
         }
         refreshTime();
@@ -151,13 +179,6 @@ public class BoardGUI {
      */
     public void stop() {
         timer.stop();
-    }
-
-    /**
-     * @return a modell; az ablak a játék végén innen olvassa az időt
-     */
-    public Board getBoard() {
-        return board;
     }
 
     public JPanel getBoardPanel() {

@@ -16,8 +16,8 @@ import javax.swing.table.DefaultTableModel;
 
 /**
  * A ranglista ablaka: egy táblázat (JTable) a legjobb eredményekkel. Az
- * adatokat készen kapja (a DiverGUI kéri le a backendtől, DTO-ként): ez az osztály nem
- * tud az adatbázisról. Ugyanaz, mint a 11. heti Dodgerben.
+ * adatokat készen kapja (a DiverGUI kéri le a modelltől, game.topScores,
+ * DTO-ként): ez az osztály nem tud az adatbázisról. Ugyanaz, mint a 11. heti Dodgerben.
  */
 @SuppressWarnings("serial") // a JDialog Serializable, de az ablakot nem mentjük fájlba
 public final class HighScoresDialog extends JDialog {

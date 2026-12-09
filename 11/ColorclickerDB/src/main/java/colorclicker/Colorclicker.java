@@ -1,12 +1,30 @@
 package colorclicker;
 
+import colorclicker.db.JdbcHighScoreRepository;
+import colorclicker.model.ColorClickerModel;
+import colorclicker.view.ColorClickerGUI;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 import javax.swing.UnsupportedLookAndFeelException;
 
 /**
- * A program belépési pontja. Itt kötjük össze a rétegeket: a nézet a
- * backendet (Leaderboard) kapja, a backend a JDBC-s tárolót.
+ * A program belépési pontja, és az egyetlen hely, ahol a rétegeket
+ * összekötjük (composition root): a backend (ColorClickerModel) a JDBC-s
+ * tárolót kapja, a nézet a backendet. A nézet így egyetlen objektumot kap,
+ * és a tárolóról nem tud; ha a tárolót cseréljük (pl. memóriabelire),
+ * csak ez a sor változik.
+ *
+ * A rétegek csomagok (mint a Dodgerben):
+ * - colorclicker.model: a backend (ColorClickerModel, a játék és a
+ *   ranglista, a határ DTO-i, a tároló interfésze); nincs benne Swing és
+ *   java.sql;
+ * - colorclicker.view: a Swing-felület; csak a model public API-ját és
+ *   DTO-it használja;
+ * - colorclicker.db: a JDBC-s tároló (az egyetlen hely, ahol SQL van).
+ * Csak ez az osztály ismeri mindhármat. A csomaghatár miatt a FORDÍTÓ
+ * kényszeríti ki, hogy a nézet ne nyúljon a backend belső osztályaihoz
+ * (Board, Field, Leaderboard csomagszintűek): ami egy csomagban csak
+ * megállapodás volt, az így fordítási hiba.
  *
  * @author pinter
  */
@@ -17,9 +35,9 @@ public class Colorclicker {
      */
     public static void main(String[] args) {
         useCrossPlatformLookAndFeel();
+        ColorClickerModel model = new ColorClickerModel(new JdbcHighScoreRepository());
         // A felületet az eseménykezelő szálon (EDT) építjük fel.
-        Leaderboard leaderboard = new Leaderboard(new JdbcHighScoreRepository());
-        SwingUtilities.invokeLater(() -> new ColorClickerGUI(leaderboard));
+        SwingUtilities.invokeLater(() -> new ColorClickerGUI(model));
     }
 
     /**

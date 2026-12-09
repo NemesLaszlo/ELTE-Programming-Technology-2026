@@ -1,4 +1,4 @@
-package colorclicker;
+package colorclicker.db;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
@@ -7,7 +7,12 @@ import java.sql.SQLException;
 /**
  * Az adatbázis-kapcsolat adatai egy helyen. Csak itt kell átírni valamit,
  * ha SQLite helyett a Dockerben futó MySQL-t használjuk: a program többi
- * része (JdbcHighScoreRepository, Leaderboard, a nézet) mindkettővel ugyanaz. Ugyanaz az osztály,
+ * része (JdbcHighScoreRepository, a backend: ColorClickerModel és
+ * Leaderboard, a nézet) mindkettővel ugyanaz. A db csomagban van, és csak
+ * a JdbcHighScoreRepository használja; a nézet (colorclicker.view) és a
+ * backend (colorclicker.model) nem hivatkozik rá. A MySQL progtech
+ * adatbázisát több alkalmazás is használja, ezért a tábla neve egyedi
+ * (colorclicker_results, ld. JdbcHighScoreRepository). Ugyanaz az osztály,
  * mint a 10. heti HighScores és a Dodger projektben.
  */
 public final class Database {

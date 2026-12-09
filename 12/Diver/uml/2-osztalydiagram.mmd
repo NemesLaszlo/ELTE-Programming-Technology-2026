@@ -8,48 +8,52 @@ classDiagram
             DOWN
             LEFT
             RIGHT
-            +getDRow() int
-            +getDCol() int
-            +opposite() Direction
+            ~getDRow() int
+            ~getDCol() int
+            ~opposite() Direction
         }
         class Position {
             <<record>>
             +row : int
             +col : int
-            +step(Direction) Position
+            ~step(Direction) Position
         }
         class Tile {
             <<enumeration>>
             ROCK
             WATER
             PEARL
-            +isPassable() boolean
+            ~isPassable() boolean
         }
         class Level {
-            +LEVEL_COUNT : int$
+            <<csomagszintű>>
+            ~LEVEL_COUNT : int$
             -tiles : Tile[][]
             -start : Position
             -sharks : List~Shark~
-            +load(int number)$ Level
-            +loadAll()$ List~Level~
-            +parse(List~String~ lines)$ Level
-            +isPlayable() boolean
-            +copyTiles() Tile[][]
-            +newSharks() List~Shark~
-            +contains(Position) boolean
-            +getTile(Position) Tile
-            +getStart() Position
-            +getPearlCount() int
+            ~load(int number)$ Level
+            ~loadAll()$ List~Level~
+            ~parse(List~String~ lines)$ Level
+            ~isPlayable() boolean
+            ~copyTiles() Tile[][]
+            ~newSharks() List~Shark~
+            ~contains(Position) boolean
+            ~getTile(Position) Tile
+            ~getStart() Position
+            ~getPearlCount() int
         }
         class Shark {
-            +VISION : int$
+            <<csomagszintű>>
+            ~VISION : int$
             -position : Position
             -direction : Direction
             ~patrol(Level)
             ~sees(Position, Level) boolean
+            ~visibleCells(Level) List~Position~
         }
         class Game {
-            +TICK_MS, SHARK_PERIOD, LIVES : int$
+            +TICK_MS, SHARK_PERIOD, LIVES, MAX_NAME_LENGTH : int$
+            -leaderboard : Leaderboard
             -levels : List~Level~
             -levelIndex : int
             -tiles : Tile[][]
@@ -57,28 +61,69 @@ classDiagram
             -sharks : List~Shark~
             -pearlsLeft, lives, score : int
             -ticks : long
-            -over : boolean
+            -over, scoreSaved : boolean
+            +Game(HighScoreRepository)
+            ~Game(HighScoreRepository, List~Level~)
+            +newGame()
             +move(Direction) boolean
             +tick()
+            +getState() GameStateDto
+            +saveScore(SaveScoreRequest)
+            +topScores() List~HighScoreDto~
+            +isValidName(String)$ boolean
             -checkSharks()
             -startLevel(int)
-            +getTile(Position) Tile
-            +getDiver() Position
-            +getSharks() List~Shark~
-            +getLevelNumber() int
-            +getElapsedMillis() long
-            +isOver() boolean
+            ~getTile(Position) Tile
+            ~getDiver() Position
+            ~getSharks() List~Shark~
+            ~getScore() int
+            ~isOver() boolean
+        }
+    }
+
+    namespace dto_hatar {
+        class GameStateDto {
+            <<record>>
+            +tiles : List~List~Tile~~
+            +diver : Position
+            +sharks : List~SharkDto~
+            +levelNumber, levelCount, pearlsLeft : int
+            +lives, score : int
+            +elapsedMillis : long
+            +over : boolean
+            +rows() int
+            +cols() int
+            +tileAt(Position) Tile
+        }
+        class SharkDto {
+            <<record>>
+            +position : Position
+            +direction : Direction
+            +vision : List~Position~
+        }
+        class SaveScoreRequest {
+            <<record>>
+            +name : String
+        }
+        class HighScoreDto {
+            <<record>>
+            +rank : int
+            +name : String
+            +score : int
+            +createdAt : LocalDateTime
         }
     }
 
     namespace modell_ranglista {
         class Leaderboard {
-            +MAX_NAME_LENGTH : int$
+            <<csomagszintű>>
+            ~MAX_NAME_LENGTH, TOP_LIMIT : int$
             -repository : HighScoreRepository
-            +save(String name, int score)
-            +top(int limit) List~HighScoreDto~
+            ~save(String name, int score)
+            ~top(int limit) List~HighScoreDto~
+            ~clear()
             ~toDto(int rank, HighScore)$ HighScoreDto
-            +isValidName(String)$ boolean
+            ~isValidName(String)$ boolean
         }
         class HighScoreRepository {
             <<interface>>
@@ -88,13 +133,6 @@ classDiagram
         }
         class HighScore {
             <<record>>
-            +name : String
-            +score : int
-            +createdAt : LocalDateTime
-        }
-        class HighScoreDto {
-            <<record>>
-            +rank : int
             +name : String
             +score : int
             +createdAt : LocalDateTime
@@ -124,22 +162,23 @@ classDiagram
             -frame : JFrame
             -gamePanel : GamePanel
             -timer : Timer
-            -leaderboard : Leaderboard
             -game : Game
             -tick()
-            -gameOver()
-            -askName() String
+            -refreshStatus(GameStateDto)
+            -gameOver(GameStateDto)
+            -askName(int score) String
             -showHighScores()
             -newGame()
         }
         class GamePanel {
             +CELL : int$
             -game : Game
-            +setGame(Game)
+            +updatePreferredSize()
             +paintComponent(Graphics)
             -bindKeys()
-            -drawTile(Graphics2D, Position)
-            -drawShark(Graphics2D, Shark)
+            -drawTile(Graphics2D, Position, Tile)
+            -drawVision(Graphics2D, SharkDto)
+            -drawShark(Graphics2D, SharkDto)
             -drawDiver(Graphics2D, Position)
         }
         class HighScoresDialog {
@@ -163,6 +202,15 @@ classDiagram
     Level ..> Tile
     Position ..> Direction
 
+    Game "1" *-- "1" Leaderboard : létrehozza, tartja
+    Game ..> GameStateDto : getState, kifelé
+    Game ..> SaveScoreRequest : saveScore, befelé
+    Game ..> HighScoreDto : topScores, kifelé
+    Game ..> HighScoreRepository : a konstruktor kapja
+    GameStateDto "1" *-- "*" SharkDto
+    GameStateDto ..> Position
+    GameStateDto ..> Tile
+    SharkDto ..> Direction
     Leaderboard "1" --> "1" HighScoreRepository : tároló
     Leaderboard ..> HighScore : modell, befelé
     Leaderboard ..> HighScoreDto : DTO, kifelé
@@ -173,12 +221,14 @@ classDiagram
     JdbcHighScoreRepository ..> Database : URL, USER, PASSWORD
 
     Diver ..> DiverGUI : létrehozza
-    Diver ..> Leaderboard : létrehozza
+    Diver ..> Game : létrehozza
     Diver ..> JdbcHighScoreRepository : létrehozza
-    DiverGUI "1" --> "1" Game : modell
+    DiverGUI "1" --> "1" Game : parancsok, getState, saveScore, topScores
     DiverGUI "1" *-- "1" GamePanel
-    DiverGUI "1" --> "1" Leaderboard : save, top
+    DiverGUI ..> GameStateDto : állapotsor
+    DiverGUI ..> SaveScoreRequest : létrehozza
     DiverGUI ..> HighScoresDialog : létrehozza
     DiverGUI ..> StorageException : elkapja
-    GamePanel --> Game : rajzolja, move
+    GamePanel --> Game : move, getState
+    GamePanel ..> GameStateDto : rajzolja
     HighScoresDialog ..> HighScoreDto : megjeleníti

@@ -1,20 +1,27 @@
 package diver.model;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * Egy cápa: a helye és az iránya. Egy vonal mentén járőrözik (vízszintesen
  * vagy függőlegesen): megy, amíg sziklába vagy a pálya szélébe nem ütközik,
  * akkor megfordul. A Game mozgatja (patrol) és kérdezi, lát-e valamit
  * (sees): a cápa maga nem ismeri a pályát.
+ *
+ * Csomagszintű osztály: a backend belső entitása (változtatható állapota
+ * van). A nézet nem látja; a cápákról a GameStateDto.SharkDto
+ * pillanatképet kapja, a látótérrel együtt (visibleCells).
  */
-public final class Shark {
+final class Shark {
 
     /** Ennyi mezőre lát előre; a saját mezőjét is "látja". */
-    public static final int VISION = 1;
+    static final int VISION = 1;
 
     private Position position;
     private Direction direction;
 
-    public Shark(Position position, Direction direction) {
+    Shark(Position position, Direction direction) {
         this.position = position;
         this.direction = direction;
     }
@@ -43,27 +50,37 @@ public final class Shark {
      * @return igaz, ha a mező a cápa látóterében van
      */
     boolean sees(Position target, Level level) {
-        if (position.equals(target)) {
-            return true;
-        }
+        return position.equals(target) || visibleCells(level).contains(target);
+    }
+
+    /**
+     * A mezők, amiket a cápa maga előtt lát: az irányában legfeljebb VISION
+     * mező, a pályán belül; sziklánál a nézés megáll. A saját mezője nincs
+     * benne. A sees ezt használja, és a Game ezt adja a nézetnek
+     * (GameStateDto.SharkDto.vision): így a szabály egyetlen helyen van, a
+     * nézet csak kirajzolja.
+     *
+     * @param level a pálya
+     * @return a látott mezők, a cápától távolodva
+     */
+    List<Position> visibleCells(Level level) {
+        List<Position> cells = new ArrayList<>();
         Position ahead = position;
         for (int distance = 1; distance <= VISION; distance++) {
             ahead = ahead.step(direction);
             if (!level.contains(ahead) || !level.getTile(ahead).isPassable()) {
-                return false;
+                break;                      // szikla vagy a pálya széle: nem lát tovább
             }
-            if (ahead.equals(target)) {
-                return true;
-            }
+            cells.add(ahead);
         }
-        return false;
+        return cells;
     }
 
-    public Position getPosition() {
+    Position getPosition() {
         return position;
     }
 
-    public Direction getDirection() {
+    Direction getDirection() {
         return direction;
     }
 

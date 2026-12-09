@@ -1,47 +1,22 @@
-package colorclicker;
+package colorclicker.model;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import org.junit.Test;
 
 /**
- * A backend (Leaderboard) tesztjei adatbázis nélkül: a tároló egy
- * memóriabeli lista (ld. a 10. heti LeaderboardTest).
+ * A ranglista (Leaderboard) tesztjei adatbázis nélkül: a tároló egy
+ * memóriabeli lista (InMemoryHighScoreRepository; ld. a 10. heti
+ * LeaderboardTest). A backend egészét (játék + ranglista együtt) a
+ * ColorClickerModelTest teszteli.
  */
 public class LeaderboardTest {
 
-    private static class InMemoryRepository implements HighScoreRepository {
-
-        private final List<HighScore> scores = new ArrayList<>();
-
-        @Override
-        public void save(HighScore highScore) {
-            scores.add(highScore);
-        }
-
-        @Override
-        public List<HighScore> findBest(int size, int limit) {
-            return scores.stream()
-                    .filter(s -> s.size() == size)
-                    .sorted(Comparator.comparingLong(HighScore::millis)
-                            .thenComparing(HighScore::createdAt))
-                    .limit(limit)
-                    .toList();
-        }
-
-        @Override
-        public void deleteAll() {
-            scores.clear();
-        }
-    }
-
-    private final InMemoryRepository repository = new InMemoryRepository();
+    private final InMemoryHighScoreRepository repository = new InMemoryHighScoreRepository();
     private final Leaderboard leaderboard = new Leaderboard(repository);
 
     @Test
@@ -64,7 +39,7 @@ public class LeaderboardTest {
         leaderboard.save("Csilla", 5, 1000);
         leaderboard.save("David", 10, 500);
 
-        List<HighScoreDto> best = leaderboard.best(5, 10);
+        List<HighScoreDto> best = leaderboard.best(5);
 
         assertEquals(2, best.size());
         assertEquals(1, best.get(0).rank());
@@ -83,7 +58,7 @@ public class LeaderboardTest {
 
     @Test
     public void emptyLeaderboardGivesEmptyList() throws StorageException {
-        assertTrue(leaderboard.best(5, 10).isEmpty());
+        assertTrue(leaderboard.best(5).isEmpty());
     }
 
     @Test(expected = IllegalArgumentException.class)
@@ -101,9 +76,17 @@ public class LeaderboardTest {
         leaderboard.save("Hanna", 5, -1);
     }
 
-    @Test(expected = IllegalArgumentException.class)
-    public void limitMustBePositive() throws StorageException {
-        leaderboard.best(5, 0);
+    @Test
+    public void bestIsCutAtTheBackendsTopLimit() throws StorageException {
+        for (int i = 1; i <= Leaderboard.TOP_LIMIT + 2; i++) {
+            leaderboard.save("Player" + i, 5, i * 1000);
+        }
+
+        List<HighScoreDto> best = leaderboard.best(5);
+
+        assertEquals(Leaderboard.TOP_LIMIT, best.size());
+        assertEquals(1000, best.get(0).millis());
+        assertEquals(Leaderboard.TOP_LIMIT, best.get(Leaderboard.TOP_LIMIT - 1).rank());
     }
 
     @Test

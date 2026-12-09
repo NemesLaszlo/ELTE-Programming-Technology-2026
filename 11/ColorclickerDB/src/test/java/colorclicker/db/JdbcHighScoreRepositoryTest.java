@@ -1,11 +1,18 @@
-package colorclicker;
+package colorclicker.db;
 
+import colorclicker.model.HighScore;
+import colorclicker.model.StorageException;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
 import java.time.LocalDateTime;
 import java.util.List;
 import org.junit.After;
@@ -15,7 +22,9 @@ import org.junit.Test;
 /**
  * A JDBC-s tároló tesztjei egy ideiglenes, üres SQLite-fájlon (ld. a 10.
  * heti JdbcHighScoreRepositoryTest). Itt a különbség: a legjobb a
- * LEGKISEBB idő, és a méret szerint szűrünk.
+ * LEGKISEBB idő, és a méret szerint szűrünk. A tárolóval együtt a db
+ * csomagban van; a modellből csak a HighScore-t és a StorageException-t
+ * használja.
  */
 public class JdbcHighScoreRepositoryTest {
 
@@ -118,11 +127,20 @@ public class JdbcHighScoreRepositoryTest {
         new JdbcHighScoreRepository("jdbc:mysql://localhost:1/nincs?connectTimeout=500", "x", "x").findBest(5, 1);
     }
 
+    /**
+     * A tábla neve egyedi, az alkalmazás nevével kezdődik: a MySQL progtech
+     * adatbázisát több program is használja.
+     */
     @Test
-    public void timeIsFormattedAsMinutesSecondsMillis() {
-        assertEquals("0:00.000", HighScoresDialog.formatTime(0));
-        assertEquals("0:01.234", HighScoresDialog.formatTime(1234));
-        assertEquals("1:02.345", HighScoresDialog.formatTime(62_345));
+    public void theTableHasTheAppPrefixedName() throws StorageException, SQLException {
+        repository.save(new HighScore("Anna", 5, 1000, T0));
+
+        try (Connection connection = DriverManager.getConnection("jdbc:sqlite:" + file);
+             Statement statement = connection.createStatement();
+             ResultSet rows = statement.executeQuery("SELECT COUNT(*) FROM colorclicker_results")) {
+            assertTrue(rows.next());
+            assertEquals(1, rows.getInt(1));
+        }
     }
 
 }

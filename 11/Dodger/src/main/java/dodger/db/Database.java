@@ -7,7 +7,7 @@ import java.sql.SQLException;
 /**
  * Az adatbázis-kapcsolat adatai egy helyen. Csak itt kell átírni valamit,
  * ha SQLite helyett a Dockerben futó MySQL-t használjuk: a program többi
- * része (JdbcHighScoreRepository, Leaderboard, a nézet) mindkettővel ugyanaz.
+ * része (JdbcHighScoreRepository, Game, Leaderboard, a nézet) mindkettővel ugyanaz.
  *
  * Mi az a JDBC URL? Egy szöveg, ami megmondja a JDBC-nek, MELYIK driverrel
  * MELYIK adatbázishoz kapcsolódjon:

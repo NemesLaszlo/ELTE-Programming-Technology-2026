@@ -1,18 +1,21 @@
-package colorclicker;
+package colorclicker.model;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Random;
+import java.util.function.LongSupplier;
 
 /**
  * A Color clicker MODELLJE (az MV "M" betűje): a tábla, a kattintások száma,
  * az eltelt idő, és a játék szabályai.
  *
- * A modell semmit nem tud a felületről, nem használ Swinget vagy AWT-t. A GUI
- * eseménykezelője hívja a click metódust, majd a visszakapott lista alapján
- * CSAK A VÁLTOZOTT gombokat frissíti (ld. BoardGUI.click). Mivel nincs benne
- * Swing, felület nélkül, JUnit-tal tesztelhető (ld. test/.../BoardTest).
+ * A modell semmit nem tud a felületről, nem használ Swinget vagy AWT-t. A
+ * nézet nem közvetlenül hívja: a Board a backend (ColorClickerModel) része,
+ * az hozza létre (newGame), és az továbbítja neki a nézet kattintásait; a
+ * nézet a visszakapott lista alapján CSAK A VÁLTOZOTT gombokat frissíti
+ * (ld. BoardGUI.click). Mivel nincs benne Swing, felület nélkül, JUnit-tal
+ * tesztelhető (ld. test/.../BoardTest).
  *
  * A játék szabályai:
  * - a tábla size × size mező, induláskor mind üres;
@@ -25,12 +28,20 @@ import java.util.Random;
  * kerültek ide, és a click metódus visszaadja, mely mezők változtak: ez
  * teszi lehetővé az optimalizált frissítést.
  *
+ * Csomagszintű az osztály, a konstruktorai és minden metódusa: a Board a
+ * backend belső osztálya, csak a model csomag (a ColorClickerModel és a
+ * tesztek) látja. A nézet (colorclicker.view csomag) nem kapja meg sem a
+ * táblát, sem a mezőit, hanem a ColorClickerModel.getState pillanatképét
+ * (GameStateDto), így a backend állapotát nem tudja megváltoztatni, csak
+ * parancsokkal (click, newGame). Mivel a nézet másik csomagban van, ezt a
+ * FORDÍTÓ kényszeríti ki: a view-ban a Board nevet le sem lehet írni.
+ *
  * @author pinter
  */
-public class Board {
+class Board {
 
     /** Egy kattintásra ennyi további üres mező színeződik ki (ha van annyi). */
-    public static final int EXTRA_FIELDS = 4;
+    static final int EXTRA_FIELDS = 4;
     /** A színek száma: a 0xRRGGBB értékek 0-tól eddig (kizárva) terjednek. */
     private static final int COLOR_COUNT = 0x1000000;
 
@@ -43,19 +54,16 @@ public class Board {
     private int clickCount;
     /** Az üres mezők száma; ha 0, vége a játéknak. */
     private int emptyCount;
-    /** A játék kezdete (System.currentTimeMillis). */
+    /**
+     * Az óra: ezredmásodpercben adja a mostani időt. A programban
+     * System::currentTimeMillis; a tesztek egy általuk léptetett órát adnak,
+     * így az idő mérése is pontosan ellenőrizhető (ld. ColorClickerModelTest).
+     */
+    private final LongSupplier clock;
+    /** A játék kezdete (az óra szerint). */
     private final long startTime;
     /** A játék vége, vagy -1, amíg tart a játék. */
     private long endTime = -1;
-
-    /**
-     * Új, üres tábla, véletlen színekkel és mezőkkel.
-     *
-     * @param size a tábla mérete (sorok = oszlopok száma), legalább 1
-     */
-    public Board(int size) {
-        this(size, new Random());
-    }
 
     /**
      * Új, üres tábla a megadott véletlenszám-generátorral. Rögzített maggal
@@ -64,12 +72,26 @@ public class Board {
      * @param size a tábla mérete, legalább 1
      * @param random a véletlen színek és mezők forrása
      */
-    public Board(int size, Random random) {
+    Board(int size, Random random) {
+        this(size, random, System::currentTimeMillis);
+    }
+
+    /**
+     * Új, üres tábla a megadott véletlenszám-generátorral és órával. A
+     * backend (ColorClickerModel) ezzel hozza létre a táblát, hogy a
+     * tesztekben az idő is kiszámítható legyen.
+     *
+     * @param size a tábla mérete, legalább 1
+     * @param random a véletlen színek és mezők forrása
+     * @param clock az óra: a mostani idő ezredmásodpercben
+     */
+    Board(int size, Random random, LongSupplier clock) {
         if (size < 1) {
             throw new IllegalArgumentException("The board size must be at least 1: " + size);
         }
         this.size = size;
         this.random = random;
+        this.clock = clock;
         fields = new Field[size][size];
         for (int row = 0; row < size; row++) {
             for (int col = 0; col < size; col++) {
@@ -77,7 +99,7 @@ public class Board {
             }
         }
         emptyCount = size * size;
-        startTime = System.currentTimeMillis();
+        startTime = clock.getAsLong();
     }
 
     /**
@@ -87,7 +109,7 @@ public class Board {
      * üres
      * @throws IllegalArgumentException ha a hely a táblán kívül van
      */
-    public boolean canClick(int row, int col) {
+    boolean canClick(int row, int col) {
         return !isOver() && get(row, col).isEmpty();
     }
 
@@ -105,7 +127,7 @@ public class Board {
      * színes, vagy vége a játéknak), ld. canClick
      * @throws IllegalArgumentException ha a hely a táblán kívül van
      */
-    public List<Position> click(int row, int col) {
+    List<Position> click(int row, int col) {
         if (!canClick(row, col)) {
             throw new IllegalStateException("This field cannot be clicked: (" + row + ", " + col + ")");
         }
@@ -126,7 +148,7 @@ public class Board {
             emptyCount--;
         }
         if (emptyCount == 0) {
-            endTime = System.currentTimeMillis();
+            endTime = clock.getAsLong();
         }
         return changed;
     }
@@ -134,7 +156,7 @@ public class Board {
     /**
      * @return igaz, ha minden mező színes: vége a játéknak
      */
-    public boolean isOver() {
+    boolean isOver() {
         return emptyCount == 0;
     }
 
@@ -142,8 +164,8 @@ public class Board {
      * @return a játék kezdete óta eltelt idő ezredmásodpercben; a játék vége
      * után már nem változik
      */
-    public long getElapsedMillis() {
-        long end = isOver() ? endTime : System.currentTimeMillis();
+    long getElapsedMillis() {
+        long end = isOver() ? endTime : clock.getAsLong();
         return end - startTime;
     }
 
@@ -153,7 +175,7 @@ public class Board {
      * @return a mező
      * @throws IllegalArgumentException ha a hely a táblán kívül van
      */
-    public Field get(int row, int col) {
+    Field get(int row, int col) {
         if (row < 0 || row >= size || col < 0 || col >= size) {
             throw new IllegalArgumentException("Position outside the board: (" + row + ", " + col + ")");
         }
@@ -165,35 +187,35 @@ public class Board {
      * @return a mező
      * @throws IllegalArgumentException ha a hely a táblán kívül van
      */
-    public Field get(Position position) {
+    Field get(Position position) {
         return get(position.row(), position.col());
     }
 
     /**
      * @return a tábla mérete (sorok = oszlopok száma)
      */
-    public int getSize() {
+    int getSize() {
         return size;
     }
 
     /**
      * @return az eddigi kattintások száma
      */
-    public int getClickCount() {
+    int getClickCount() {
         return clickCount;
     }
 
     /**
      * @return az üres mezők száma
      */
-    public int getEmptyCount() {
+    int getEmptyCount() {
         return emptyCount;
     }
 
     /**
      * @return az üres mezők helye, sorfolytonosan
      */
-    public List<Position> emptyPositions() {
+    List<Position> emptyPositions() {
         List<Position> empty = new ArrayList<>();
         for (int row = 0; row < size; row++) {
             for (int col = 0; col < size; col++) {

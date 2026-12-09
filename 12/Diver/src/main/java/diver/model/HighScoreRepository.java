@@ -3,10 +3,12 @@ package diver.model;
 import java.util.List;
 
 /**
- * A ranglista tárolója: amit a backend (Leaderboard) a tárolástól elvár.
+ * A ranglista tárolója: amit a backend (a Game és a benne lévő
+ * Leaderboard) a tárolástól elvár. A Game a konstruktorában kapja meg (a
+ * main adja), és továbbadja a Leaderboardnak.
  * Interfész, mert a backendnek mindegy, HOGYAN tárolódnak az eredmények:
  * a program SQLite-ban vagy MySQL-ben (JdbcHighScoreRepository), a tesztek
- * egy memóriabeli listában (LeaderboardTest.InMemoryRepository).
+ * egy memóriabeli listában (InMemoryHighScoreRepository, a tesztek között).
  *
  * A metódusok a MODELLT (HighScore) kapják és adják; SQL-t, kapcsolatot,
  * táblát a hívó nem lát. A felületnek szánt DTO-t nem itt, hanem a

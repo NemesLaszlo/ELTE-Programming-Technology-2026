@@ -5,44 +5,61 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * A ranglista BACKENDJE: ezt hívja a felület (a nézet), és csak ezt. A Leaderboard tudja a ranglista szabályait (milyen
- * név fogadható el, mikor születik az eredmény, mi a helyezés), a tárolást
- * a HighScoreRepository-ra bízza, és a felületnek DTO-kat ad.
+ * A ranglista BACKENDJE, a Game része. A Leaderboard tudja a ranglista
+ * szabályait (milyen név fogadható el, mikor születik az eredmény, mi a
+ * helyezés), a tárolást a HighScoreRepository-ra bízza, és DTO-kat ad.
+ *
+ * A felület (a nézet) NEM hívja közvetlenül: a Game hozza létre és tartja
+ * magánál, és a nézet a Game.saveScore / Game.topScores / Game.isValidName
+ * metódusait hívja. Ezért az osztály és a metódusai csomagszintűek (nincs
+ * public): a diver.view csomagból nem is láthatók, csak a diver.model
+ * csomagból (a Game-ből és a tesztekből). Így a nézet egyetlen
+ * backend-objektumot ismer, a Game-et, és ha a felületet lecseréljük, a
+ * játék és a ranglista kezelése együtt marad a backendben.
  *
  * Itt van a határ a modell és a DTO között:
- * - befelé (a tároló felé) a MODELL megy: a felület egyszerű értékeket ad
- *   (név, pontszám), a backend ebből készíti a HighScore-t az időponttal;
- * - kifelé (a felület felé) a DTO: a tároló HighScore-okat ad, a backend
- *   ebből készít HighScoreDto-t, a helyezéssel kiegészítve (toDto).
+ * - befelé (a tároló felé) a MODELL megy: a Game egyszerű értékeket ad
+ *   (név, pontszám), a Leaderboard ebből készíti a HighScore-t az időponttal;
+ * - kifelé (a felület felé) a DTO: a tároló HighScore-okat ad, a
+ *   Leaderboard ebből készít HighScoreDto-t, a helyezéssel kiegészítve
+ *   (toDto); a Game ezt adja tovább a nézetnek.
  *
  * A felület így sem az adatbázisról, sem a modellről nem tud: nem lát
  * SQL-t, kapcsolatot, SQLException-t, HighScore-t. Ha egyszer a tárolás
  * módja vagy a modell változik, a felülethez nem kell nyúlni.
  */
-public class Leaderboard {
+class Leaderboard {
 
     /** A név legnagyobb hossza; egyezik a tábla VARCHAR(50)-ével. */
-    public static final int MAX_NAME_LENGTH = 50;
+    static final int MAX_NAME_LENGTH = 50;
+
+    /**
+     * Ennyi eredmény van a ranglistán (Game.topScores). A backend szabálya,
+     * mint egy szerveren a lapméret: a kliens nem kérhet tetszőleges
+     * hosszúságú listát. (A top(limit) a saját tesztjeinek marad.)
+     */
+    static final int TOP_LIMIT = 10;
 
     private final HighScoreRepository repository;
 
     /**
      * @param repository a tároló (a programban JdbcHighScoreRepository)
      */
-    public Leaderboard(HighScoreRepository repository) {
+    Leaderboard(HighScoreRepository repository) {
         this.repository = repository;
     }
 
     /**
-     * Elment egy eredményt a mostani időponttal. A felület egyszerű
-     * értékeket ad; a modellt (HighScore) a backend készíti belőlük.
+     * Elment egy eredményt a mostani időponttal. A Game egyszerű
+     * értékeket ad (a nevet a nézettől, a pontszámot a saját állapotából);
+     * a modellt (HighScore) a Leaderboard készíti belőlük.
      *
      * @param name a játékos neve; szóközök nélkül 1..MAX_NAME_LENGTH karakter
      * @param score a pontszám
      * @throws IllegalArgumentException ha a név üres vagy túl hosszú
      * @throws StorageException ha a tárolás nem sikerült
      */
-    public void save(String name, int score) throws StorageException {
+    void save(String name, int score) throws StorageException {
         if (!isValidName(name)) {
             throw new IllegalArgumentException("Invalid name: '" + name + "'");
         }
@@ -50,14 +67,14 @@ public class Leaderboard {
     }
 
     /**
-     * A legjobb eredmények a felületnek: DTO-k, helyezéssel, a legjobbal az
+     * A legjobb eredmények a felületnek (a Game.topScores-on át): DTO-k, helyezéssel, a legjobbal az
      * elején.
      *
      * @param limit legfeljebb ennyi eredmény; pozitív
      * @return a lista; üres, ha még nincs eredmény
      * @throws StorageException ha az olvasás nem sikerült
      */
-    public List<HighScoreDto> top(int limit) throws StorageException {
+    List<HighScoreDto> top(int limit) throws StorageException {
         if (limit <= 0) {
             throw new IllegalArgumentException("The limit must be positive: " + limit);
         }
@@ -70,11 +87,12 @@ public class Leaderboard {
     }
 
     /**
-     * Minden eredményt töröl.
+     * Minden eredményt töröl. (A játék nem használja; a tesztek és egy
+     * esetleges adminisztrációs felület kedvéért van.)
      *
      * @throws StorageException ha a törlés nem sikerült
      */
-    public void clear() throws StorageException {
+    void clear() throws StorageException {
         repository.deleteAll();
     }
 
@@ -91,8 +109,8 @@ public class Leaderboard {
 
     /**
      * Elfogadható-e a név: szóközök nélkül 1..MAX_NAME_LENGTH karakter. A
-     * felület is ezzel ellenőriz, mielőtt menteni próbálna, hogy a
-     * felhasználó értelmes üzenetet kapjon, ne kivételt.
+     * felület is ezzel ellenőriz (a Game.isValidName-en át), mielőtt menteni
+     * próbálna, hogy a felhasználó értelmes üzenetet kapjon, ne kivételt.
      *
      * Ez NEM az SQL injection elleni védelem (az a tárolóban a
      * PreparedStatement), hanem közönséges bemenet-ellenőrzés: üres nevet
@@ -101,7 +119,7 @@ public class Leaderboard {
      * @param name a név
      * @return igaz, ha elfogadható
      */
-    public static boolean isValidName(String name) {
+    static boolean isValidName(String name) {
         return name != null && !name.isBlank() && name.strip().length() <= MAX_NAME_LENGTH;
     }
 

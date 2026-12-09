@@ -1,11 +1,16 @@
-package colorclicker;
+package colorclicker.model;
 
 import java.time.LocalDateTime;
 
 /**
- * Egy eredmény a ranglistán: a MODELL, a "results" tábla egy sora. Ezzel
- * dolgozik a backend (Leaderboard) és a tároló (HighScoreRepository); a
- * nézet a belőle készített HighScoreDto-t kapja.
+ * Egy eredmény a ranglistán: a MODELL, a colorclicker_results tábla egy
+ * sora. Ezzel dolgozik a backend (ColorClickerModel, Leaderboard) és a
+ * tároló (HighScoreRepository); a nézet a belőle készített HighScoreDto-t
+ * kapja.
+ *
+ * Azért public, mert a tároló megvalósítása másik csomagban van
+ * (colorclicker.db.JdbcHighScoreRepository), és ezt kapja/adja. A nézet
+ * nem hivatkozik rá: a nézet felé a HighScoreDto megy.
  *
  * A Color clickerben az eredmény az idő (ezredmásodpercben), amennyi alatt
  * a játékos kiszínezte a táblát, ezért a KISEBB a jobb; és csak az azonos

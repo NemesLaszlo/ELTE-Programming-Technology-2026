@@ -31,26 +31,33 @@ import java.util.List;
  *
  * Minden SQL-utasítás PreparedStatement, a felhasználótól jövő értékek
  * (név, pontszám) ? helyére kerülnek. Ez véd az SQL injection ellen: a név
- * akkor is csak egy szöveg marad, ha aposztróf vagy SQL-kulcsszó van benne.
+ * akkor is csak egy szöveg marad, ha aposztróf vagy SQL-kulcsszó van benne. *
+ * A tábla neve diver_highscores, nem csak highscores: több alkalmazás ugyanazt az
+ * adatbázist használja (a MySQL-ben mind a progtech-et), és ha mindegyik
+ * highscores táblába írna, összekeverednének az eredmények (vagy ütközne a
+ * tábla szerkezete). Közös adatbázisban minden alkalmazás egyedi,
+ * előtaggal ellátott táblaneveket használ: ez az éles gyakorlat is. (A 10.
+ * heti HighScores példa még highscores-t használ; ott csak egy alkalmazás
+ * volt.)
  */
 public class JdbcHighScoreRepository implements HighScoreRepository {
 
     // Ugyanez az SQL SQLite-ban és MySQL-ben is működik. (Ha azonosító oszlop
     // is kellene, az a két adatbázisban másképp írandó, ld. a README-t.)
     private static final String CREATE_TABLE = """
-            CREATE TABLE IF NOT EXISTS highscores (
+            CREATE TABLE IF NOT EXISTS diver_highscores (
                 name       VARCHAR(50) NOT NULL,
                 score      INTEGER     NOT NULL,
                 created_at TIMESTAMP   NOT NULL
             )""";
     private static final String INSERT
-            = "INSERT INTO highscores (name, score, created_at) VALUES (?, ?, ?)";
+            = "INSERT INTO diver_highscores (name, score, created_at) VALUES (?, ?, ?)";
     private static final String SELECT_TOP = """
             SELECT name, score, created_at
-            FROM highscores
+            FROM diver_highscores
             ORDER BY score DESC, created_at ASC
             LIMIT ?""";
-    private static final String DELETE_ALL = "DELETE FROM highscores";
+    private static final String DELETE_ALL = "DELETE FROM diver_highscores";
 
     private final String url;
     private final String user;

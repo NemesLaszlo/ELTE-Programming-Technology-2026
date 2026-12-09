@@ -15,8 +15,8 @@ import java.time.LocalDateTime;
  * modellben olyan mezők is vannak, amiket a felület nem kaphat meg (belső
  * azonosítók, jelszó-hash, naplóadatok): a DTO csak azt viszi ki, ami
  * kell. A felület a DTO-t csak olvassa, nem küldi vissza: a mentéshez a
- * Leaderboard.save(name, score) egyszerű értékeket kap, és a backend
- * készíti belőlük a modellt.
+ * felület csak a nevet küldi (Game.saveScore(SaveScoreRequest)), a pontszámot a játék
+ * adja hozzá, és a backend (Leaderboard) készíti belőlük a modellt.
  *
  * @param rank a helyezés, 1-től
  * @param name a játékos neve

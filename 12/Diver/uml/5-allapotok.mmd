@@ -1,5 +1,5 @@
 stateDiagram-v2
-    [*] --> Playing : new Game, 1. pálya, 3 élet, 0 pont
+    [*] --> Playing : new Game(repository), 1. pálya, 3 élet, 0 pont
 
     state Playing {
         [*] --> Safe
@@ -13,4 +13,7 @@ stateDiagram-v2
 
     Caught --> Over : elfogyott az élet
     Over --> Over : move, tick, nem történik semmi
-    Over --> [*] : a nézet, név, mentés, ranglista, új Game
+    Over --> Saved : saveScore, a Game a saját pontszámát menti
+    Saved --> Saved : újabb saveScore, IllegalStateException
+    Over --> [*] : newGame, mentés nélkül, a Game elölről
+    Saved --> [*] : newGame, ugyanaz a Game elölről, újra menthető

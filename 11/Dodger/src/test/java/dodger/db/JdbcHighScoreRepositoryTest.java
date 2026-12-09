@@ -99,7 +99,7 @@ public class JdbcHighScoreRepositoryTest {
         // Ha a nevet szövegösszefűzéssel tennénk az SQL-be, ez a "név" egy
         // második utasítást is futtatna. A PreparedStatement miatt csak egy
         // (fura) szöveg marad.
-        String evil = "Robert'); DROP TABLE highscores; --";
+        String evil = "Robert'); DROP TABLE dodger_highscores; --";
 
         repository.save(new HighScore(evil, 5, T0));
 

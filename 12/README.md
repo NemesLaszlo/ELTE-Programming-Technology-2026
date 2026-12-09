@@ -7,7 +7,7 @@ Az utolsó anyag a **3. beadandóhoz** ad fogódzót. Az `Arkanoid` egy klasszik
 | Mappa      | Típus          | Téma                                                                                                                                 |
 | ---------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | `Arkanoid` | Példa          | Téglatörő: **képekből** rajzolt sprite-ok (`drawImage`), ütő a billentyűzetről (**key binding**), téglák **pályafájlból**; a játékhurok egy `Timer` |
-| `Diver`    | Minta beadandó | **Gyöngyhalász**: a 3. beadandó szerkezetének teljes mintamegoldása, 53 JUnit teszttel, UML-lel és dokumentációval: [`Diver/README.md`](Diver/README.md) |
+| `Diver`    | Minta beadandó | **Gyöngyhalász**: a 3. beadandó szerkezetének teljes mintamegoldása, 70 JUnit teszttel, UML-lel és dokumentációval: [`Diver/README.md`](Diver/README.md) |
 
 > **A beadandó dokumentációját DOCX vagy PDF formátumban kell leadni.** A minta leírása csak azért Markdown (`README.md`), mert a repó a GitHubon így olvasható. A tartalma a lényeg: ugyanezeket a részeket kell a saját dokumentációtokba is beletenni.
 
@@ -62,9 +62,9 @@ Egy búvár gyöngyöket gyűjt egy sziklás barlangban, ahol cápák járőröz
 
 Azt mutatja meg, hogyan néz ki egy beadásra kész játék:
 
-- **backend** Swing és SQL nélkül (`Game`, `Level`, `Shark`; a ranglistához `Leaderboard`, a `HighScore` modell és a nézetnek szánt `HighScoreDto`), **nézet** (`DiverGUI`, `GamePanel`), ami csak a backendet hívja, és **tárolás** (`JdbcHighScoreRepository`: az egyetlen osztály, amiben SQL van; SQLite alapból, MySQL egy kommentcserével), három csomagban;
+- **backend** Swing és SQL nélkül, egyetlen belépési ponttal: a `Game` a játék és a ranglista is (belül `Level`, `Shark`, a `Leaderboard`, a tárolt `HighScore` modell), **nézet** (`DiverGUI`, `GamePanel`), ami csak a `Game`-et kapja és hívja, és vele csak DTO-kon át cserél adatot (befelé parancsok és `SaveScoreRequest`, kifelé `GameStateDto` és `HighScoreDto`), és **tárolás** (`JdbcHighScoreRepository`: az egyetlen osztály, amiben SQL van; SQLite alapból, MySQL egy kommentcserével; saját, előtagos tábla: `diver_highscores`, mert a közös `progtech` adatbázisban több alkalmazás is tárol), három csomagban. A backend publikus felülete **minimális** (csak ami a nézetnek kell; a ranglista hosszát is a backend szabja meg: `topScores()`), a `saveScore` előbb a kérést, utána az állapotot ellenőrzi;
 - **10 pályafájl** az `src/main/resources/levels` mappában, szigorú beolvasóval, és egy **teszt, ami mind a 10-et betölti és ellenőrzi, hogy végigjátszható** (szélességi bejárás a kezdőhelyről);
-- **53 JUnit teszt**: a pálya beolvasása és ellenőrzése (12), a játék szabályai kis, a tesztben szövegként megadott pályákon (21), a ranglista backendje memóriabeli tárolóval (11), a JDBC-s tároló ideiglenes SQLite-fájlon (9);
+- **70 JUnit teszt**: a pálya beolvasása és ellenőrzése (12), a játék szabályai kis, a tesztben szövegként megadott pályákon, a mentés a backenden át és az állapot DTO-ja (38), a ranglista szabályai memóriabeli tárolóval (11), a JDBC-s tároló ideiglenes SQLite-fájlon (9);
 - **dokumentáció** a feladatlap elvárásai szerint: a feladat leírása és elemzése, a program szerkezete UML osztálydiagrammal, implementációs fejezet (a pálya betöltése és a bejárhatóság ellenőrzése, a látótér, az ütemezés), esemény–eseménykezelő párosítások, szekvencia- és állapotdiagram, a tesztek, a futtatás.
 
 ---
@@ -78,8 +78,8 @@ A leadás előtt érdemes végigmenni rajta (a mintában hol van megoldva):
 | Elemi grafika; a játékos sprite-ja WASD-dal | `GamePanel.paintComponent`; key binding W/A/S/D → `Game.move(Direction)` |
 | Ha nem algoritmus generálja a pályát: legalább 10 pálya fájlokban, mind végigjátszható | `src/main/resources/levels/level01..10.txt`; `Level.isPlayable`; `LevelTest.allBuiltInLevelsLoadAndArePlayable` |
 | Időzítő a játék kezdetétől | `Game.getElapsedMillis` (ütemekből); az állapotsor |
-| A játék végén felugró ablak, név, mentés adatbázisba | `DiverGUI.gameOver`, `askName`, `Leaderboard.save` |
-| Menüpont a 10 legjobbnak | *Game ▸ High scores*: `Leaderboard.top(10)`, `HighScoresDialog` |
+| A játék végén felugró ablak, név, mentés adatbázisba | `DiverGUI.gameOver`, `askName`, `Game.saveScore(SaveScoreRequest)` (belül `Leaderboard.save`) |
+| Menüpont a 10 legjobbnak | *Game ▸ High scores*: `Game.topScores()` (a 10-et a backend szabja meg: `Leaderboard.TOP_LIMIT`) → `HighScoreDto`-k, `HighScoresDialog` |
 | Új játék egy másik menüből | *Game ▸ New game* |
 | Objektumorientált; (ajánlott) többrétegű | `model` / `db` / `view` csomagok |
 | Felhasználóbarát | állapotsor, gyorsbillentyűk, a cápák látótere halványan kirajzolva, az adatbázis hibája üzenet |
@@ -98,7 +98,7 @@ A projektekhez **JDK 17 vagy újabb** kell; az első fordításhoz internet (JUn
 
   ```
   mvn compile exec:java        # futtatás
-  mvn test                     # tesztek (Diver: 53)
+  mvn test                     # tesztek (Diver: 70)
   mvn package                  # target/<projekt>-1.0-SNAPSHOT.jar, a Divernél a kövér jar: -all.jar is
   java -jar target/Diver-1.0-SNAPSHOT-all.jar
   ```
@@ -112,8 +112,8 @@ A projektekhez **JDK 17 vagy újabb** kell; az első fordításhoz internet (JUn
 
 - **Először a pálya és a modell.** Írjuk meg a pályafájl formátumát, a beolvasót és a bejárhatóság tesztjét; aztán a `Game`-et a szabályokkal és a tesztjeikkel; a felület a végén már csak rajzol.
 - **A tesztben a pálya szöveg.** Egy 5 × 5-ös pálya a tesztben, `List.of("#####", "#D.P#", ...)` alakban: azonnal látszik, mit vizsgálunk, és nem kell fájl hozzá.
-- **A rajzolás a modellt olvassa, mezőnként.** `getTile(position)`, `getDiver()`, `getSharks()`: a nézet ebből rajzol, és nem tárol semmit a játékról.
+- **A rajzolás egy pillanatképből dolgozik.** A nézet a `game.getState()`-től egy változtathatatlan `GameStateDto`-t kap (mezők, búvár, cápák a látóterükkel, élet, pont, idő), ebből rajzol, és nem tárol semmit a játékról; a modell belső objektumait (`Level`, `Shark`) nem is látja.
 - **Egy lépés = egy `move`, egy ütem = egy `tick`.** A billentyű a `move`-ot hívja, a `Timer` a `tick`-et; a kettő között a modell az összekötő.
-- **Az ellenfelek szabálya a modellben, tesztekkel:** merre megy, mikor fordul, mit lát. A nézet csak kirajzolja (és akár a látóteret is: a játékos így érti, miért kapták el).
+- **Az ellenfelek szabálya a modellben, tesztekkel:** merre megy, mikor fordul, mit lát. A nézet csak kirajzolja (a látóteret is a DTO-ból kapja: a játékos így érti, miért kapták el).
 - **Pályaváltáskor `frame.pack()`**, ha a pályák mérete különbözik.
 - **A dokumentációban a diagram egyezzen a kóddal.** Bármilyen eszközzel készülhet (draw.io, StarUML, PlantUML, Mermaid, kézzel rajzolva és beszkennelve), képként kerül a DOCX/PDF-be.

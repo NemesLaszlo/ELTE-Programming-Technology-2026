@@ -4,8 +4,12 @@ package dodger.model;
  * Egy felülről lefelé hulló tárgy: aszteroida (ha eltalál, életet veszítünk)
  * vagy csillag (ha elkapjuk, pontot ér). A fajtája és a sebessége nem
  * változik, miután létrejött.
+ *
+ * Csomagszintű osztály: a backend belső entitása. A nézet nem ezt kapja,
+ * hanem a belőle készült, változtathatatlan GameStateDto.SpriteDto-t
+ * (Game.getState); így a nézet nem tudja a modell objektumait átírni.
  */
-public class FallingObject extends Sprite {
+class FallingObject extends Sprite {
 
     /** A tárgy fajtája. */
     public enum Kind {

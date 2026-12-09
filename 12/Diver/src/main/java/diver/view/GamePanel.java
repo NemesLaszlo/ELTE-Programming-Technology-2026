@@ -2,8 +2,9 @@ package diver.view;
 
 import diver.model.Direction;
 import diver.model.Game;
+import diver.model.GameStateDto;
+import diver.model.GameStateDto.SharkDto;
 import diver.model.Position;
-import diver.model.Shark;
 import diver.model.Tile;
 import java.awt.Color;
 import java.awt.Dimension;
@@ -21,10 +22,13 @@ import javax.swing.KeyStroke;
 /**
  * A pálya rajzolása és a billentyűzet: a NÉZET egyik fele.
  *
- * A paintComponent a modell (Game) állapotát rajzolja ki elemi grafikával,
- * mezőnként CELL × CELL képpontban: szikla, víz, gyöngy, a cápák (az
- * irányukba mutató háromszög) és a búvár. A nézetben nincs állapot: minden
- * a modellből jön; a repaint-et a Timer kéri minden ütemben (DiverGUI).
+ * A paintComponent a modell állapotának PILLANATKÉPÉT (GameStateDto,
+ * game.getState()) rajzolja ki elemi grafikával, mezőnként CELL × CELL
+ * képpontban: szikla, víz, gyöngy, a cápák (az irányukba mutató háromszög,
+ * a látóterük) és a búvár. A nézetben nincs állapot, és a modell belsejét
+ * sem látja: minden a DTO-ból jön; a repaint-et a Timer kéri minden
+ * ütemben (DiverGUI). A Game-től csak két dolgot kér: parancsot
+ * (move(Direction)) és pillanatképet (getState()).
  *
  * A billentyűzet KEY BINDING (InputMap + ActionMap), WHEN_IN_FOCUSED_WINDOW
  * módban: akkor is működik, ha a fókusz az ablakon belül máshol van. A
@@ -58,8 +62,12 @@ public final class GamePanel extends JPanel {
             "A", Direction.LEFT, "LEFT", Direction.LEFT,
             "D", Direction.RIGHT, "RIGHT", Direction.RIGHT);
 
-    /** A modell. Új játéknál cserélődik (setGame). */
-    private Game game;
+    /**
+     * A modell: neki küldjük a parancsot (move), és tőle kérjük a
+     * pillanatképet (getState). Végig ugyanaz a példány: új játéknál a Game
+     * önmagát állítja vissza (newGame), ezért nem kell cserélni.
+     */
+    private final Game game;
 
     public GamePanel(Game game) {
         this.game = game;
@@ -68,20 +76,12 @@ public final class GamePanel extends JPanel {
     }
 
     /**
-     * Új játék: ettől kezdve ezt a modellt rajzolja és irányítja.
-     */
-    public void setGame(Game game) {
-        this.game = game;
-        updatePreferredSize();
-        repaint();
-    }
-
-    /**
-     * A panel mérete az aktuális pályához igazodik. Pályaváltás után a
-     * DiverGUI hívja, majd pack()-et.
+     * A panel mérete az aktuális pályához igazodik. Pályaváltás és új játék
+     * után a DiverGUI hívja, majd pack()-et.
      */
     public void updatePreferredSize() {
-        setPreferredSize(new Dimension(game.getCols() * CELL, game.getRows() * CELL));
+        GameStateDto state = game.getState();
+        setPreferredSize(new Dimension(state.cols() * CELL, state.rows() * CELL));
     }
 
     private void bindKeys() {
@@ -106,24 +106,27 @@ public final class GamePanel extends JPanel {
         super.paintComponent(g);
         Graphics2D g2 = (Graphics2D) g;
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        for (int row = 0; row < game.getRows(); row++) {
-            for (int col = 0; col < game.getCols(); col++) {
-                drawTile(g2, new Position(row, col));
+        // Egyetlen pillanatkép az egész rajzhoz: minden ugyanabból az
+        // állapotból rajzolódik, és a DTO-t nem tudjuk elrontani.
+        GameStateDto state = game.getState();
+        for (int row = 0; row < state.rows(); row++) {
+            for (int col = 0; col < state.cols(); col++) {
+                Position position = new Position(row, col);
+                drawTile(g2, position, state.tileAt(position));
             }
         }
-        for (Shark shark : game.getSharks()) {
+        for (SharkDto shark : state.sharks()) {
             drawVision(g2, shark);
         }
-        for (Shark shark : game.getSharks()) {
+        for (SharkDto shark : state.sharks()) {
             drawShark(g2, shark);
         }
-        drawDiver(g2, game.getDiver());
+        drawDiver(g2, state.diver());
     }
 
-    private void drawTile(Graphics2D g2, Position position) {
+    private void drawTile(Graphics2D g2, Position position, Tile tile) {
         int x = position.col() * CELL;
         int y = position.row() * CELL;
-        Tile tile = game.getTile(position);
         if (tile == Tile.ROCK) {
             g2.setColor(ROCK);
             g2.fillRect(x, y, CELL, CELL);
@@ -145,34 +148,28 @@ public final class GamePanel extends JPanel {
 
     /**
      * A cápa látótere: halvány piros a mezőkön, amiket lát. Így a játékos
-     * látja, hova nem szabad lépni. (Ugyanazt a szabályt rajzolja, amit a
-     * modell Shark.sees-e számol: a cápa előtti VISION mező, sziklán át nem.)
+     * látja, hova nem szabad lépni. A mezőket a backend számolta ki
+     * (SharkDto.vision, ugyanazzal a szabállyal, amivel elkap): a nézet nem
+     * ismétli meg a szabályt, csak kirajzolja.
      */
-    private void drawVision(Graphics2D g2, Shark shark) {
-        Position ahead = shark.getPosition();
-        for (int distance = 1; distance <= Shark.VISION; distance++) {
-            ahead = ahead.step(shark.getDirection());
-            if (ahead.row() < 0 || ahead.row() >= game.getRows()
-                    || ahead.col() < 0 || ahead.col() >= game.getCols()
-                    || !game.getTile(ahead).isPassable()) {
-                return;
-            }
-            g2.setColor(VISION);
-            g2.fillRect(ahead.col() * CELL, ahead.row() * CELL, CELL, CELL);
+    private void drawVision(Graphics2D g2, SharkDto shark) {
+        g2.setColor(VISION);
+        for (Position cell : shark.vision()) {
+            g2.fillRect(cell.col() * CELL, cell.row() * CELL, CELL, CELL);
         }
     }
 
     /**
      * A cápa: az irányába mutató háromszög, hátul egy kis uszony.
      */
-    private void drawShark(Graphics2D g2, Shark shark) {
-        int x = shark.getPosition().col() * CELL;
-        int y = shark.getPosition().row() * CELL;
+    private void drawShark(Graphics2D g2, SharkDto shark) {
+        int x = shark.position().col() * CELL;
+        int y = shark.position().row() * CELL;
         int cx = x + CELL / 2;
         int cy = y + CELL / 2;
         int r = CELL / 2 - 4;
         Polygon body = new Polygon();
-        switch (shark.getDirection()) {
+        switch (shark.direction()) {
             case RIGHT -> {
                 body.addPoint(cx + r, cy);
                 body.addPoint(cx - r, cy - r / 2);

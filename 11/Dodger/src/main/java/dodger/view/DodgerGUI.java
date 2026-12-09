@@ -1,8 +1,9 @@
 package dodger.view;
 
 import dodger.model.Game;
+import dodger.model.GameStateDto;
 import dodger.model.HighScoreDto;
-import dodger.model.Leaderboard;
+import dodger.model.SaveScoreRequest;
 import dodger.model.StorageException;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
@@ -27,21 +28,25 @@ import javax.swing.Timer;
  * 1. a Timer TICK_MS-enként meghívja a modell tick-jét, újrarajzolja a
  *    játékteret és frissíti az állapotsort;
  * 2. ha a modell szerint vége, a Timer megáll, egy felugró ablak bekéri a
- *    nevet, az eredmény az adatbázisba kerül (Leaderboard), megjelenik a
- *    ranglista, és automatikusan új játék indul;
+ *    nevet, a modell elmenti az eredményt (saveScore), megjelenik a
+ *    ranglista, és automatikusan új játék indul (newGame);
  * 3. a Game ▸ High scores menü bármikor megmutatja a ranglistát (közben a
  *    játék áll), a Game ▸ New game új játékot kezd.
  *
- * A nézet csak a BACKENDET hívja: a játékhoz a Game-et, a ranglistához a
- * Leaderboardot, és DTO-kat kap. Az adatbázist a backend fedi el: a nézet
- * nem lát SQL-t, kapcsolatot, SQLException-t. Ha az adatbázis nem érhető el
- * (pl. nem fut a MySQL-konténer), a Leaderboard StorageException-t dob, a
- * nézet üzenetet mutat, és a játék attól még játszható.
+ * A nézet csak a BACKENDET hívja, és abból is egyetlen objektumot: a
+ * Game-et. A játékhoz és a ranglistához is ezt kapja (a main adja át).
+ * A határ olyan, mint egy éles alkalmazásban: a nézet PARANCSOKAT küld
+ * (tick, newGame, press/release, saveScore egy SaveScoreRequest-tel, amiben
+ * csak a név van: a pontszámot a modell tudja), és csak DTO-kat kap vissza:
+ * a játék állapotát pillanatképként (GameStateDto), a ranglistát
+ * HighScoreDto-kként. A modell objektumait nem látja, ezért a felület
+ * lecserélhető anélkül, hogy a backendhez nyúlnánk. Az adatbázist a
+ * backend fedi el: a nézet nem lát SQL-t, kapcsolatot, SQLException-t, és
+ * a ranglista belső osztályait sem. Ha az adatbázis nem érhető el (pl. nem fut a
+ * MySQL-konténer), a Game StorageException-t dob, a nézet üzenetet mutat,
+ * és a játék attól még játszható.
  */
 public class DodgerGUI {
-
-    /** Ennyi eredmény látszik a ranglistán. */
-    private static final int TOP = 10;
 
     private final JFrame frame;
     private final GamePanel gamePanel;
@@ -49,17 +54,18 @@ public class DodgerGUI {
     private final JLabel livesLabel = new JLabel();
     private final JLabel timeLabel = new JLabel();
     private final Timer timer;
-    /** A ranglista backendje. */
-    private final Leaderboard leaderboard;
-    /** A modell. */
-    private Game game;
+    /**
+     * A modell (a backend): a program egész futása alatt ugyanaz; új játék
+     * a game.newGame() hívással indul.
+     */
+    private final Game game;
 
     /**
-     * @param leaderboard a ranglista backendje (a main köti össze a tárolóval)
+     * @param game a modell, a ranglistával együtt (a main hozza létre a
+     * tárolóval); a nézet nem tudja, hova ment
      */
-    public DodgerGUI(Leaderboard leaderboard) {
-        this.leaderboard = leaderboard;
-        game = new Game();
+    public DodgerGUI(Game game) {
+        this.game = game;
 
         frame = new JFrame("Dodger");
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
@@ -119,16 +125,17 @@ public class DodgerGUI {
         game.tick();
         gamePanel.repaint();
         refreshStatus();
-        if (game.isOver()) {
+        if (game.getState().over()) {
             timer.stop();
             gameOver();
         }
     }
 
     private void refreshStatus() {
-        scoreLabel.setText("Score: " + game.getScore());
-        livesLabel.setText("Lives: " + game.getLives());
-        long seconds = game.getElapsedMillis() / 1000;
+        GameStateDto state = game.getState();
+        scoreLabel.setText("Score: " + state.score());
+        livesLabel.setText("Lives: " + state.lives());
+        long seconds = state.elapsedMillis() / 1000;
         timeLabel.setText(String.format("Time: %d:%02d", seconds / 60, seconds % 60));
     }
 
@@ -139,7 +146,7 @@ public class DodgerGUI {
         String name = askName();
         if (name != null) {
             try {
-                leaderboard.save(name, game.getScore());
+                game.saveScore(new SaveScoreRequest(name));
             } catch (StorageException e) {
                 showDatabaseError(e);
             }
@@ -154,17 +161,17 @@ public class DodgerGUI {
      * @return a név, vagy null, ha a játékos nem akarja menteni
      */
     private String askName() {
-        String message = "Game over! Your score: " + game.getScore()
+        String message = "Game over! Your score: " + game.getState().score()
                 + " in " + timeLabel.getText().substring("Time: ".length()) + ".\nYour name:";
         while (true) {
             String name = JOptionPane.showInputDialog(frame, message, "Game over", JOptionPane.PLAIN_MESSAGE);
             if (name == null) {
                 return null;
             }
-            if (Leaderboard.isValidName(name)) {
+            if (Game.isValidName(name)) {
                 return name.strip();
             }
-            message = "Please enter a name (1-" + Leaderboard.MAX_NAME_LENGTH + " characters):";
+            message = "Please enter a name (1-" + Game.MAX_NAME_LENGTH + " characters):";
         }
     }
 
@@ -175,7 +182,7 @@ public class DodgerGUI {
         boolean wasRunning = timer.isRunning();
         timer.stop();
         try {
-            List<HighScoreDto> top = leaderboard.top(TOP);
+            List<HighScoreDto> top = game.topScores();
             new HighScoresDialog(frame, top).setVisible(true);
         } catch (StorageException e) {
             showDatabaseError(e);
@@ -192,9 +199,13 @@ public class DodgerGUI {
                 "Database error", JOptionPane.ERROR_MESSAGE);
     }
 
+    /**
+     * Új játék ugyanabban a modellben: a nézet nem hoz létre új Game-et,
+     * csak újraindítja; a panel így ugyanazt a modellt rajzolja tovább.
+     */
     private void newGame() {
-        game = new Game();
-        gamePanel.setGame(game);
+        game.newGame();
+        gamePanel.repaint();
         refreshStatus();
         timer.restart();
     }

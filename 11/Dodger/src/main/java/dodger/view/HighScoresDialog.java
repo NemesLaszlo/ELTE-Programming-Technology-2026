@@ -16,7 +16,7 @@ import javax.swing.table.DefaultTableModel;
 
 /**
  * A ranglista ablaka: egy táblázat (JTable) a legjobb eredményekkel. Az
- * adatokat készen kapja (a DodgerGUI kéri le a backendtől, DTO-ként): ez az osztály
+ * adatokat készen kapja (a DodgerGUI kéri le a modelltől, Game.topScores, DTO-ként): ez az osztály
  * nem tud az adatbázisról.
  */
 @SuppressWarnings("serial") // a JDialog Serializable, de az ablakot nem mentjük fájlba

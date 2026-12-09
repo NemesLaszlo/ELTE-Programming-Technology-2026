@@ -37,11 +37,15 @@ import java.util.Set;
  * (level01.txt ... level10.txt), és a load metódussal tölthető be: a Maven
  * a jar-ba csomagolja őket, így a program bárhonnan indítva megtalálja.
  * A LevelTest ellenőrzi, hogy mind a 10 betölthető és végigjátszható.
+ *
+ * Csomagszintű: a backend belső osztálya, a nézet nem látja (a pályát a
+ * GameStateDto-ból rajzolja), így a beolvasás és a pálya szerkezete
+ * szabadon változhat.
  */
-public final class Level {
+final class Level {
 
     /** A beépített pályák száma. */
-    public static final int LEVEL_COUNT = 10;
+    static final int LEVEL_COUNT = 10;
 
     private static final char START = 'D';
     private static final char HORIZONTAL_SHARK = 'H';
@@ -64,7 +68,7 @@ public final class Level {
      * @return a pálya
      * @throws IllegalArgumentException ha nincs ilyen pálya, vagy a fájl hibás
      */
-    public static Level load(int number) {
+    static Level load(int number) {
         if (number < 1 || number > LEVEL_COUNT) {
             throw new IllegalArgumentException("No such level: " + number + " (1.." + LEVEL_COUNT + ")");
         }
@@ -84,7 +88,7 @@ public final class Level {
     /**
      * Mind a 10 beépített pálya, sorban.
      */
-    public static List<Level> loadAll() {
+    static List<Level> loadAll() {
         List<Level> levels = new ArrayList<>();
         for (int number = 1; number <= LEVEL_COUNT; number++) {
             levels.add(load(number));
@@ -101,7 +105,7 @@ public final class Level {
      * ismeretlen karakter van bennük, nem pontosan egy kezdőhely van, vagy
      * nincs gyöngy
      */
-    public static Level parse(List<String> lines) {
+    static Level parse(List<String> lines) {
         if (lines.isEmpty() || lines.get(0).isEmpty()) {
             throw new IllegalArgumentException("Empty level");
         }
@@ -164,7 +168,7 @@ public final class Level {
      *
      * @return igaz, ha minden gyöngy elérhető
      */
-    public boolean isPlayable() {
+    boolean isPlayable() {
         Set<Position> visited = new HashSet<>();
         Queue<Position> queue = new ArrayDeque<>();
         queue.add(start);
@@ -192,7 +196,7 @@ public final class Level {
      * @return a mezők másolata; a Game ezen könyveli a felvett gyöngyöket,
      * a Level változatlan marad
      */
-    public Tile[][] copyTiles() {
+    Tile[][] copyTiles() {
         Tile[][] copy = new Tile[getRows()][];
         for (int row = 0; row < getRows(); row++) {
             copy[row] = tiles[row].clone();
@@ -202,9 +206,11 @@ public final class Level {
 
     /**
      * @return a cápák a kezdőhelyükön, új példányokként (a Game mozgatja
-     * őket, a Level cápái nem változnak)
+     * őket, a Level cápái nem változnak). Csomagszintű, mint a copyTiles és
+     * a getSharks: csak a Game (és a teszt) használja, a Shark a backend
+     * belső entitása.
      */
-    public List<Shark> newSharks() {
+    List<Shark> newSharks() {
         List<Shark> copy = new ArrayList<>();
         for (Shark shark : sharks) {
             copy.add(new Shark(shark.getPosition(), shark.getDirection()));
@@ -212,38 +218,38 @@ public final class Level {
         return copy;
     }
 
-    public boolean contains(Position position) {
+    boolean contains(Position position) {
         return position.row() >= 0 && position.row() < getRows()
                 && position.col() >= 0 && position.col() < getCols();
     }
 
-    public Tile getTile(Position position) {
+    Tile getTile(Position position) {
         return tiles[position.row()][position.col()];
     }
 
-    public int getRows() {
+    int getRows() {
         return tiles.length;
     }
 
-    public int getCols() {
+    int getCols() {
         return tiles[0].length;
     }
 
-    public Position getStart() {
+    Position getStart() {
         return start;
     }
 
     /**
      * @return a cápák kezdőhelye és iránya, csak olvasásra
      */
-    public List<Shark> getSharks() {
+    List<Shark> getSharks() {
         return Collections.unmodifiableList(sharks);
     }
 
     /**
      * @return a gyöngyök száma a kiinduló állapotban
      */
-    public int getPearlCount() {
+    int getPearlCount() {
         int count = 0;
         for (Tile[] row : tiles) {
             for (Tile tile : row) {

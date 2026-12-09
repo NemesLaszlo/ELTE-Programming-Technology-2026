@@ -3,8 +3,12 @@ package dodger.model;
 /**
  * A játékos űrhajója. Egy sprite, ami a megadott irányba lép, de nem hagyja
  * el a játékteret.
+ *
+ * Csomagszintű osztály: a backend belső entitása. A nézet nem ezt kapja,
+ * hanem a belőle készült, változtathatatlan GameStateDto.SpriteDto-t
+ * (Game.getState); így a nézet nem tudja a modell objektumait átírni.
  */
-public class Ship extends Sprite {
+class Ship extends Sprite {
 
     /** A hajó mérete képpontban (négyzet). */
     public static final int SIZE = 30;

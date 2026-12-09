@@ -1,9 +1,9 @@
 package dodger.view;
 
 import dodger.model.Direction;
-import dodger.model.FallingObject;
 import dodger.model.Game;
-import dodger.model.Ship;
+import dodger.model.GameStateDto;
+import dodger.model.GameStateDto.SpriteDto;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Graphics;
@@ -20,10 +20,14 @@ import javax.swing.KeyStroke;
 /**
  * A játéktér rajzolása és a billentyűzet: a NÉZET egyik fele.
  *
- * A paintComponent a modell (Game) állapotát rajzolja ki elemi grafikával:
- * a hajó egy háromszög, az aszteroidák szürke körök, a csillagok sárga
- * csillagok. A nézetben nincs állapot: minden a modellből jön, a repaint
- * pedig a Timer minden ütésére megtörténik (DodgerGUI).
+ * A paintComponent a modell állapotát rajzolja ki elemi grafikával: a
+ * hajó egy háromszög, az aszteroidák szürke körök, a csillagok sárga
+ * csillagok. Az állapotot pillanatképként (GameStateDto, Game.getState)
+ * kéri: a modell objektumait (Ship, FallingObject) nem látja, csak
+ * változtathatatlan DTO-kat, így rajzolás közben semmit nem ronthat el a
+ * backendben. A nézetben nincs állapot: minden a modellből jön, a repaint
+ * pedig a Timer minden ütésére megtörténik (DodgerGUI). A modell felé csak
+ * parancsokat küld (press / release egy iránnyal).
  *
  * A billentyűzetet KEY BINDING-gel kezeljük (InputMap + ActionMap), nem
  * KeyListener-rel: a key binding akkor is működik, ha nem a panelen van a
@@ -50,22 +54,17 @@ public final class GamePanel extends JPanel {
             "A", Direction.LEFT, "LEFT", Direction.LEFT,
             "D", Direction.RIGHT, "RIGHT", Direction.RIGHT);
 
-    /** A modell. Új játéknál cserélődik (setGame). */
-    private Game game;
+    /**
+     * A modell. Nem cserélődik: új játéknál a modell maga indul újra
+     * (Game.newGame), a panel ugyanazt rajzolja tovább.
+     */
+    private final Game game;
 
     public GamePanel(Game game) {
         this.game = game;
         setPreferredSize(new Dimension(Game.WIDTH, Game.HEIGHT));
         setBackground(BACKGROUND);
         bindKeys();
-    }
-
-    /**
-     * Új játék: ettől kezdve ezt a modellt rajzolja és irányítja.
-     */
-    public void setGame(Game game) {
-        this.game = game;
-        repaint();
     }
 
     /**
@@ -96,24 +95,27 @@ public final class GamePanel extends JPanel {
         super.paintComponent(g);
         Graphics2D g2 = (Graphics2D) g;
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        for (FallingObject object : game.getObjects()) {
-            if (object.getKind() == FallingObject.Kind.ASTEROID) {
+        GameStateDto state = game.getState();
+        for (SpriteDto object : state.objects()) {
+            if (object.kind() == GameStateDto.Kind.ASTEROID) {
                 drawAsteroid(g2, object);
             } else {
                 drawStar(g2, object);
             }
         }
-        drawShip(g2, game.getShip());
+        drawShip(g2, state.ship());
     }
 
     /**
      * A hajó: felfelé mutató háromszög a befoglaló téglalapban.
      */
-    private void drawShip(Graphics2D g2, Ship ship) {
+    private void drawShip(Graphics2D g2, SpriteDto ship) {
+        int right = ship.x() + ship.width();
+        int bottom = ship.y() + ship.height();
         Polygon triangle = new Polygon();
-        triangle.addPoint(ship.getX() + ship.getWidth() / 2, ship.getY());
-        triangle.addPoint(ship.getRight(), ship.getBottom());
-        triangle.addPoint(ship.getX(), ship.getBottom());
+        triangle.addPoint(ship.x() + ship.width() / 2, ship.y());
+        triangle.addPoint(right, bottom);
+        triangle.addPoint(ship.x(), bottom);
         g2.setColor(SHIP);
         g2.fillPolygon(triangle);
     }
@@ -121,21 +123,21 @@ public final class GamePanel extends JPanel {
     /**
      * Az aszteroida: kör, sötétebb szegéllyel.
      */
-    private void drawAsteroid(Graphics2D g2, FallingObject asteroid) {
+    private void drawAsteroid(Graphics2D g2, SpriteDto asteroid) {
         g2.setColor(ASTEROID);
-        g2.fillOval(asteroid.getX(), asteroid.getY(), asteroid.getWidth(), asteroid.getHeight());
+        g2.fillOval(asteroid.x(), asteroid.y(), asteroid.width(), asteroid.height());
         g2.setColor(ASTEROID_EDGE);
-        g2.drawOval(asteroid.getX(), asteroid.getY(), asteroid.getWidth() - 1, asteroid.getHeight() - 1);
+        g2.drawOval(asteroid.x(), asteroid.y(), asteroid.width() - 1, asteroid.height() - 1);
     }
 
     /**
      * A csillag: ötágú csillag a befoglaló téglalapba írva. A csúcsok a
      * körön 72 fokonként, a belső pontok köztük, kisebb sugáron.
      */
-    private void drawStar(Graphics2D g2, FallingObject star) {
-        double cx = star.getX() + star.getWidth() / 2.0;
-        double cy = star.getY() + star.getHeight() / 2.0;
-        double outer = star.getWidth() / 2.0;
+    private void drawStar(Graphics2D g2, SpriteDto star) {
+        double cx = star.x() + star.width() / 2.0;
+        double cy = star.y() + star.height() / 2.0;
+        double outer = star.width() / 2.0;
         double inner = outer * 0.45;
         Polygon polygon = new Polygon();
         for (int i = 0; i < 10; i++) {

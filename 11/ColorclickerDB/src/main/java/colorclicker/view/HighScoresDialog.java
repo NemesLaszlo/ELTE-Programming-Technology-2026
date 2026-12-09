@@ -1,5 +1,6 @@
-package colorclicker;
+package colorclicker.view;
 
+import colorclicker.model.HighScoreDto;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.Frame;

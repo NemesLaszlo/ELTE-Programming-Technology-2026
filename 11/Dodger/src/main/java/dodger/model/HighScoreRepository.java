@@ -3,10 +3,11 @@ package dodger.model;
 import java.util.List;
 
 /**
- * A ranglista tárolója: amit a backend (Leaderboard) a tárolástól elvár.
+ * A ranglista tárolója: amit a backend (a Game-en belüli Leaderboard) a
+ * tárolástól elvár. A Game konstruktora ezt kapja (a main-ből).
  * Interfész, mert a backendnek mindegy, HOGYAN tárolódnak az eredmények:
  * a program SQLite-ban vagy MySQL-ben (JdbcHighScoreRepository), a tesztek
- * egy memóriabeli listában (LeaderboardTest.InMemoryRepository).
+ * egy memóriabeli listában (InMemoryHighScoreRepository, a teszt-csomagban).
  *
  * A metódusok a MODELLT (HighScore) kapják és adják; SQL-t, kapcsolatot,
  * táblát a hívó nem lát. A felületnek szánt DTO-t nem itt, hanem a

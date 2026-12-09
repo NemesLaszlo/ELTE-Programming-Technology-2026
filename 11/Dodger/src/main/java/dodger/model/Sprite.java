@@ -3,12 +3,17 @@ package dodger.model;
 /**
  * Egy mozgó alakzat a játéktéren: a befoglaló téglalapja (bal felső sarok,
  * szélesség, magasság). A sprite a MODELL része: nem tudja, hogyan néz ki,
- * csak azt, hol van és mekkora. A kirajzolás a nézet (GamePanel) dolga.
+ * csak azt, hol van és mekkora. A kirajzolás a nézet (GamePanel) dolga,
+ * a GameStateDto alapján.
  *
  * Az ütközést a befoglaló téglalapok metszésével vizsgáljuk (intersects):
  * ez a legegyszerűbb, és egy ilyen játékhoz bőven elég.
+ *
+ * Csomagszintű osztály: a backend belső entitása. A nézet nem ezt kapja,
+ * hanem a belőle készült, változtathatatlan GameStateDto.SpriteDto-t
+ * (Game.getState); így a nézet nem tudja a modell objektumait átírni.
  */
-public class Sprite {
+class Sprite {
 
     private int x;
     private int y;

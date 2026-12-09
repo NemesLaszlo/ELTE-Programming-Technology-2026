@@ -6,6 +6,12 @@ package diver.model;
  *
  * A nézet a W/A/S/D billentyűket képezi le ezekre; a modell billentyűt nem
  * ismer. A cápák is egy irányba néznek és mennek.
+ *
+ * Publikus, mert a nézet ezzel küldi a parancsot (Game.move), és a
+ * pillanatképben a cápák iránya is ilyen: egy változtathatatlan értéktípus
+ * nyugodtan része lehet az API szerződésének. Az elmozdulás és a
+ * megfordulás (getDRow, getDCol, opposite) viszont a mozgás szabálya,
+ * ezért csomagszintű.
  */
 public enum Direction {
     UP(-1, 0),
@@ -21,18 +27,18 @@ public enum Direction {
         this.dCol = dCol;
     }
 
-    public int getDRow() {
+    int getDRow() {
         return dRow;
     }
 
-    public int getDCol() {
+    int getDCol() {
         return dCol;
     }
 
     /**
      * @return az ellentétes irány (a cápa ebbe fordul, ha falba ütközik)
      */
-    public Direction opposite() {
+    Direction opposite() {
         return switch (this) {
             case UP -> DOWN;
             case DOWN -> UP;

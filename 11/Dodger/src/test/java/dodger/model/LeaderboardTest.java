@@ -5,47 +5,25 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import org.junit.Test;
 
 /**
  * A backend (Leaderboard) tesztjei ADATBÁZIS NÉLKÜL: a tároló egy
- * memóriabeli lista. Ez a HighScoreRepository interfész haszna: a
+ * memóriabeli lista (InMemoryHighScoreRepository). Ez a
+ * HighScoreRepository interfész haszna: a
  * Leaderboard szabályait (név-ellenőrzés, a mentés időpontja, a modell ->
  * DTO átalakítás, a helyezés, a lista hossza) gyorsan, fájl és szerver
  * nélkül ellenőrizzük; az SQL-t a JdbcHighScoreRepositoryTest teszteli
  * külön.
+ *
+ * A Leaderboard csomagszintű (a nézet nem látja, csak a Game-en keresztül
+ * használható); a teszt ugyanabban a csomagban van, ezért közvetlenül is
+ * elérheti. Hogy a Game helyesen használja, azt a GameTest ellenőrzi.
  */
 public class LeaderboardTest {
 
-    /** Tároló egy listában: a JDBC-s tároló helyett, a teszthez. */
-    private static class InMemoryRepository implements HighScoreRepository {
-
-        private final List<HighScore> scores = new ArrayList<>();
-
-        @Override
-        public void save(HighScore highScore) {
-            scores.add(highScore);
-        }
-
-        @Override
-        public List<HighScore> findTop(int limit) {
-            return scores.stream()
-                    .sorted(Comparator.comparingInt(HighScore::score).reversed()
-                            .thenComparing(HighScore::createdAt))
-                    .limit(limit)
-                    .toList();
-        }
-
-        @Override
-        public void deleteAll() {
-            scores.clear();
-        }
-    }
-
-    private final InMemoryRepository repository = new InMemoryRepository();
+    private final InMemoryHighScoreRepository repository = new InMemoryHighScoreRepository();
     private final Leaderboard leaderboard = new Leaderboard(repository);
 
     @Test

@@ -1,11 +1,12 @@
-package colorclicker;
+package colorclicker.model;
 
 import java.time.LocalDateTime;
 
 /**
  * Egy sor a ranglistán, ahogy a NÉZET kapja: DTO (adatátviteli objektum).
- * A backend (Leaderboard) a modellből (HighScore) állítja össze, a
- * helyezéssel kiegészítve; a nézet csak megjeleníti. A modell a backend
+ * A backend (a ColorClickerModel-ben a Leaderboard) a modellből
+ * (HighScore) állítja össze, a helyezéssel kiegészítve; a nézet
+ * (model.topScores) csak megjeleníti. A modell a backend
  * belső ügye, a DTO a "szerződés" a nézet felé (ld. a 10. heti
  * HighScoreDto).
  *

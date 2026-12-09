@@ -1,5 +1,10 @@
-package colorclicker;
+package colorclicker.view;
 
+import colorclicker.model.ColorClickerModel;
+import colorclicker.model.GameStateDto;
+import colorclicker.model.HighScoreDto;
+import colorclicker.model.SaveScoreRequest;
+import colorclicker.model.StorageException;
 import java.awt.BorderLayout;
 import java.awt.Toolkit;
 import java.awt.event.KeyEvent;
@@ -14,8 +19,8 @@ import javax.swing.KeyStroke;
 /**
  * Az ablak: a menü, és benne a tábla felülete (BoardGUI). Ez a 8. heti
  * ColorclickerOptimized ablaka, kiegészítve a RANGLISTÁVAL:
- * - a játék végén (gameOver) bekéri a nevet, elmenti az időt az
- *   adatbázisba (Leaderboard), megmutatja a legjobb időket, és új játékot
+ * - a játék végén (gameOver) bekéri a nevet, és a backenddel elmenteti az
+ *   eredményt (model.saveScore(new SaveScoreRequest(name))), megmutatja a legjobb időket, és új játékot
  *   indít ugyanakkora táblán;
  * - a Game ▸ High scores menü bármikor megmutatja az aktuális méret
  *   legjobb időit.
@@ -29,15 +34,30 @@ import javax.swing.KeyStroke;
  *     └── SOUTH:  boardGUI.getTimeLabel()  – az eltelt idő
  * </pre>
  *
- * Új játéknál a régi BoardGUI óráját leállítjuk, a komponenseit kivesszük az
- * ablakból, és egy új BoardGUI-t teszünk a helyükre. Az ablak mérete a
- * pack() hívással igazodik az új táblához.
+ * Új játéknál a backend indítja az új játékot (model.newGame), a régi
+ * BoardGUI óráját leállítjuk, a komponenseit kivesszük az ablakból, és egy
+ * új BoardGUI-t teszünk a helyükre. Az ablak mérete a pack() hívással
+ * igazodik az új táblához.
  *
- * A nézet csak a backendet hívja: a játékhoz a Board-ot (a BoardGUI-n át),
- * a ranglistához a Leaderboardot, és DTO-kon át beszél vele. Az adatbázist a backend
- * fedi el: a nézet nem lát SQL-t, kapcsolatot, SQLException-t. Ha az
- * adatbázis nem érhető el (pl. nem fut a MySQL-konténer), a Leaderboard
- * StorageException-t dob, a nézet üzenetet mutat, és a játék megy tovább.
+ * A nézet EGYETLEN backend-objektumot kap és hív: a ColorClickerModel-t
+ * (a main adja át). Abban van a játék és a ranglista is. A határon csak
+ * DTO-k mennek át, mint egy éles alkalmazás API-ján:
+ * - KIFELÉ: a játék állapota GameStateDto (model.getState), a ranglista
+ *   HighScoreDto-k (model.topScores);
+ * - BEFELÉ: parancsok (newGame(size), click(row, col)) és a mentés kérése
+ *   (SaveScoreRequest: csak a név; a méretet és az időt a backend a saját,
+ *   befejezett játékából veszi).
+ * A nézet a colorclicker.view csomagban van, ezért a backend belső
+ * osztályait (Board, Field, Leaderboard: csomagszintűek a
+ * colorclicker.model-ben) a FORDÍTÓ nem engedi használni; a tárolóra
+ * (colorclicker.db), a HighScore-ra és a java.sql-re pedig nem hivatkozik
+ * (ezt egy grep ellenőrzi). Így a felület cserélhető, a backend érintetlen
+ * marad. Hogy hány sor látszik a ranglistán, azt sem a nézet dönti el:
+ * model.topScores(size) a backend TOP_LIMIT-jét (10) adja.
+ * Az adatbázist a backend fedi el: a nézet nem lát SQL-t,
+ * kapcsolatot, SQLException-t. Ha az adatbázis nem érhető el (pl. nem fut a
+ * MySQL-konténer), a backend StorageException-t dob, a nézet üzenetet
+ * mutat, és a játék megy tovább.
  *
  * @author pinter
  */
@@ -45,28 +65,28 @@ public class ColorClickerGUI {
 
     private static final int INITIAL_BOARD_SIZE = 10;
     private static final int[] BOARD_SIZES = {5, 10, 15, 20};
-    /** Ennyi eredmény látszik a ranglistán. */
-    private static final int TOP = 10;
 
     private final JFrame frame;
-    /** A ranglista backendje. */
-    private final Leaderboard leaderboard;
+    /**
+     * A backend: az aktuális játék és a ranglista. Az aktuális tábla
+     * méretét is ő tudja (getState().size()); ehhez tartozik a ranglista.
+     */
+    private final ColorClickerModel model;
     private BoardGUI boardGUI;
-    /** Az aktuális tábla mérete: ehhez tartozik a ranglista. */
-    private int boardSize = INITIAL_BOARD_SIZE;
 
     /**
-     * Felépíti és megjeleníti az ablakot.
+     * Felépíti és megjeleníti az ablakot, és elindítja az első játékot.
      *
-     * @param leaderboard a ranglista backendje (a main köti össze a tárolóval)
+     * @param model a backend (a main köti össze a tárolóval)
      */
-    public ColorClickerGUI(Leaderboard leaderboard) {
-        this.leaderboard = leaderboard;
+    public ColorClickerGUI(ColorClickerModel model) {
+        this.model = model;
         frame = new JFrame("Color clicker");
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         frame.setJMenuBar(createMenuBar());
 
-        boardGUI = new BoardGUI(boardSize, this::gameOver);
+        model.newGame(INITIAL_BOARD_SIZE);
+        boardGUI = new BoardGUI(model, this::gameOver);
         frame.getContentPane().add(boardGUI.getBoardPanel(), BorderLayout.CENTER);
         frame.getContentPane().add(boardGUI.getTimeLabel(), BorderLayout.SOUTH);
 
@@ -106,15 +126,16 @@ public class ColorClickerGUI {
     }
 
     /**
-     * Új játék a megadott méretű táblával: a régi tábla helyére új kerül.
+     * Új játék a megadott méretű táblával: a backend új játékot indít, a
+     * régi tábla felülete helyére új kerül.
      */
     private void newGame(int boardSize) {
-        this.boardSize = boardSize;
         boardGUI.stop();
         frame.getContentPane().remove(boardGUI.getBoardPanel());
         frame.getContentPane().remove(boardGUI.getTimeLabel());
 
-        boardGUI = new BoardGUI(boardSize, this::gameOver);
+        model.newGame(boardSize);
+        boardGUI = new BoardGUI(model, this::gameOver);
         frame.getContentPane().add(boardGUI.getBoardPanel(), BorderLayout.CENTER);
         frame.getContentPane().add(boardGUI.getTimeLabel(), BorderLayout.SOUTH);
         // Az ablak mérete igazodik az új táblához.
@@ -123,20 +144,22 @@ public class ColorClickerGUI {
 
     /**
      * A játék vége (a BoardGUI hívja): név bekérése, mentés, ranglista, új
-     * játék ugyanakkora táblán.
+     * játék ugyanakkora táblán. A mentéshez csak a nevet adjuk át; hogy mi
+     * kerül a ranglistára (méret, idő), azt a backend tudja.
      */
     private void gameOver() {
-        long millis = boardGUI.getBoard().getElapsedMillis();
-        String name = askName(millis);
+        GameStateDto state = model.getState();
+        String name = askName(state.elapsedMillis());
         if (name != null) {
             try {
-                leaderboard.save(name, boardSize, millis);
+                // Bejövő DTO: csak a név; a méretet és az időt a backend tudja.
+                model.saveScore(new SaveScoreRequest(name));
             } catch (StorageException e) {
                 showDatabaseError(e);
             }
         }
         showHighScores();
-        newGame(boardSize);
+        newGame(state.size());
     }
 
     /**
@@ -151,10 +174,10 @@ public class ColorClickerGUI {
             if (name == null) {
                 return null;
             }
-            if (Leaderboard.isValidName(name)) {
+            if (ColorClickerModel.isValidName(name)) {
                 return name.strip();
             }
-            message = "Please enter a name (1-" + Leaderboard.MAX_NAME_LENGTH + " characters):";
+            message = "Please enter a name (1-" + ColorClickerModel.MAX_NAME_LENGTH + " characters):";
         }
     }
 
@@ -164,7 +187,8 @@ public class ColorClickerGUI {
      */
     private void showHighScores() {
         try {
-            List<HighScoreDto> best = leaderboard.best(boardSize, TOP);
+            int boardSize = model.getState().size();
+            List<HighScoreDto> best = model.topScores(boardSize);
             new HighScoresDialog(frame, boardSize, best).setVisible(true);
         } catch (StorageException e) {
             showDatabaseError(e);

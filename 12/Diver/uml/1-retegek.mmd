@@ -1,27 +1,30 @@
 flowchart LR
-    subgraph nezet [nézet – Swing]
+    subgraph nezet [nézet – Swing: parancsot küld, DTO-t kap]
         GUI[DiverGUI<br>ablak, menü, állapotsor, Timer]
         Panel[GamePanel<br>paintComponent, key binding]
         Dialog[HighScoresDialog<br>JTable]
     end
     subgraph backend [backend – modell: nincs Swing]
-        Game[Game<br>move, tick, életek, pont, idő]
+        Game[Game<br>a nézet EGYETLEN backend-objektuma<br>move, tick, newGame, getState<br>saveScore, topScores, isValidName]
+        Dto[/DTO-k a határon<br>be: SaveScoreRequest<br>ki: GameStateDto, HighScoreDto/]
         Level[Level<br>pálya fájlból, isPlayable]
-        Shark[Shark<br>patrol, sees]
-        Board[Leaderboard<br>save, top → HighScoreDto<br>modell: HighScore]
+        Shark[Shark<br>patrol, sees, visibleCells]
+        Board[Leaderboard – csomagszintű<br>save, top → HighScoreDto<br>modell: HighScore]
         Repo[/HighScoreRepository<br>interfész/]
     end
     subgraph db [tárolás – JDBC: az egyetlen hely, ahol SQL van]
         Jdbc[JdbcHighScoreRepository<br>CREATE TABLE, INSERT, SELECT]
         Database[Database<br>URL, user, password]
     end
-    GUI -->|tick, isOver, getScore| Game
-    Panel -->|move, getTile, getDiver, getSharks| Game
-    GUI -->|save, top| Board
+    GUI -->|"tick, newGame, getState<br>saveScore(SaveScoreRequest), topScores"| Game
+    Panel -->|"move(Direction), getState"| Game
+    GUI -->|List of HighScoreDto| Dialog
+    Game -.-> Dto
+    Game --> Level
+    Game --> Shark
+    Game -->|"létrehozza és tartja"| Board
     Board --> Repo
     Jdbc -.->|megvalósítja| Repo
     Jdbc --> Database
     Database -->|jdbc:sqlite / jdbc:mysql| DB[(diver.db<br>vagy MySQL)]
     Level -->|getResourceAsStream| Files[/levels/level01..10.txt/]
-    Game --> Level
-    Game --> Shark

@@ -27,3 +27,7 @@ sequenceDiagram
         G-->>P: true
     end
     P->>P: repaint()
+    Note over P,G: a rajzolás a pillanatképből, a nézet nem látja a Shark-okat és a tiles tömböt
+    P->>G: getState()
+    G-->>P: GameStateDto (mezők, búvár, cápák látótérrel, másolat, nem módosítható)
+    P->>P: paintComponent: mezők, látótér, cápák, búvár

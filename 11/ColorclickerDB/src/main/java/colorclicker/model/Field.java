@@ -1,4 +1,4 @@
-package colorclicker;
+package colorclicker.model;
 
 /**
  * A tábla egy mezője. A modell része.
@@ -12,12 +12,17 @@ package colorclicker;
  * A mezőt csak a Board színezheti ki (a color metódus csomagszintű), és csak
  * egyszer: a színezés a játék szabálya, nem a mezőé.
  *
+ * Csomagszintű (az osztály és minden tagja): a backend belső osztálya,
+ * módosítható objektum. A nézet (másik csomag) nem éri el, hanem a
+ * pillanatképét kapja (FieldDto a GameStateDto-ban), ld.
+ * ColorClickerModel.getState.
+ *
  * @author pinter
  */
-public class Field {
+class Field {
 
     /** Az üres mező sorszáma. A kattintásokat 1-től számozzuk. */
-    public static final int EMPTY = 0;
+    static final int EMPTY = 0;
 
     private int number = EMPTY;
     private int rgb;
@@ -25,7 +30,7 @@ public class Field {
     /**
      * @return igaz, ha a mezőt még nem színezte ki kattintás
      */
-    public boolean isEmpty() {
+    boolean isEmpty() {
         return number == EMPTY;
     }
 
@@ -33,7 +38,7 @@ public class Field {
      * @return hányadik kattintás színezte ki a mezőt (1-től), vagy EMPTY (0),
      * ha a mező üres
      */
-    public int getNumber() {
+    int getNumber() {
         return number;
     }
 
@@ -41,7 +46,7 @@ public class Field {
      * @return a mező színe 0xRRGGBB alakban
      * @throws IllegalStateException ha a mező üres
      */
-    public int getRgb() {
+    int getRgb() {
         if (isEmpty()) {
             throw new IllegalStateException("An empty field has no color");
         }
