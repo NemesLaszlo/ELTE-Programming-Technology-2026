@@ -1,0 +1,32 @@
+sequenceDiagram
+    actor J as Játékos
+    participant BV as BoardView
+    participant GM as GameModel
+    participant B as Board
+    participant GW as GameWindow
+
+    J->>BV: kattintás az (r, c) mezőre
+    BV->>GM: select(r, c)
+    alt over == true
+        GM-->>BV: (nem történik semmi)
+    else játék folyik
+        GM->>B: flood(colorAt(r, c))
+        alt a terület már ilyen színű
+            B-->>GM: false – nem lépés
+        else
+            Note right of B: a terület (BFS a (0, 0)-ból)<br/>új színt kap
+            B-->>GM: true
+            GM->>GM: steps++
+            GM->>GW: gameChanged()
+            GW->>BV: refresh()
+            BV->>GM: getState()
+            GM-->>BV: GameStateDto (pillanatkép)
+            GW->>GW: állapotsor frissítése a DTO-ból
+            GM->>GM: checkEnd()
+            alt a tábla egyszínű
+                GM->>GW: gameWon(steps, seconds)
+            else steps == lépéskorlát
+                GM->>GW: gameLost(steps, seconds)
+            end
+        end
+    end

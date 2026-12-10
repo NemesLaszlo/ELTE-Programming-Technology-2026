@@ -1,0 +1,10 @@
+stateDiagram-v2
+    direction LR
+    [*] --> Fut : newGame(size)
+    Fut --> Fut : select(r, c), tick()
+    Fut --> Nyert : egyszínű a tábla
+    Fut --> Vesztett : elfogyott a lépéskorlát
+    Nyert --> Mentve : saveScore(...)
+    Nyert --> [*]
+    Mentve --> [*]
+    Vesztett --> [*]

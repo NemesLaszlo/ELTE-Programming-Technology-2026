@@ -49,3 +49,7 @@ The course requirements are:
 
 **Computer lab test**:
 - **End of the semester** — exact date will be announced during the semester
+
+**Preparing for the computer lab test**:
+- [`ZH-kiindulo`](ZH-kiindulo/) – **starter project** for the test: an empty Maven project that opens and runs in NetBeans, IntelliJ IDEA and VS Code without any setup, with both the SQLite and the MySQL JDBC driver (detailed description in Hungarian: `README.md`, `README.pdf`)
+- [`ZH-minta`](ZH-minta/) – **sample test with solution**: task sheet (`FELADAT.md`, `FELADAT.pdf`), the full solution (`Flood`), and separately the state of the solution for grades 2, 3 and 4 (`Szintek`)

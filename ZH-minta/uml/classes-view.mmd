@@ -1,0 +1,86 @@
+classDiagram
+    direction TB
+
+    namespace view {
+        class GameWindow {
+            -model : GameModel
+            -frame : JFrame
+            -boardView : BoardView
+            -statusLabel : JLabel
+            -messageLabel : JLabel
+            -timer : Timer
+            +GameWindow(model : GameModel)
+            +show()
+            +gameChanged()
+            +gameWon(steps : int, seconds : int)
+            +gameLost(steps : int, seconds : int)
+            +paintDropped(row : int, col : int)
+            -handleWin(steps : int, seconds : int)
+            -handleLoss(steps : int, seconds : int)
+            -askName(message : String) String
+            -saveScore(name : String)
+            -startNewGame(size : BoardSize)
+            -showScores()
+            -createMenuBar() JMenuBar
+            -showDatabaseError(ex : StorageException)
+            ~formatTime(seconds : int) String$
+        }
+        class BoardView {
+            ~COLORS : Color[]$
+            -GRID : Color$
+            -CELL_SIZE : int = 40$
+            -model : GameModel
+            -panel : JPanel
+            -buttons : JButton[][]
+            +BoardView(model : GameModel)
+            +getComponent() JComponent
+            +rebuild()
+            +refresh()
+            -createButton(row : int, col : int) JButton
+        }
+        class ScoreDialog {
+            -COLUMNS : String[]$
+            -model : GameModel
+            -dialog : JDialog
+            -tableModel : DefaultTableModel
+            +ScoreDialog(owner : JFrame, model : GameModel, initialSize : BoardSize)
+            +show()
+            -load(size : BoardSize)
+        }
+    }
+
+    class Flood {
+        -DB_FILE : String$
+        +main(args : String[])$
+        -useCrossPlatformLookAndFeel()$
+    }
+
+    class GameModel {
+        <<backend>>
+    }
+    class GameListener {
+        <<interface>>
+    }
+    class GameStateDto {
+        <<record>>
+    }
+    class ScoreDto {
+        <<record>>
+    }
+    class SaveScoreRequest {
+        <<record>>
+    }
+    class JdbcScoreRepository
+
+    GameWindow ..|> GameListener
+    GameWindow --> GameModel
+    GameWindow "1" *-- "1" BoardView
+    GameWindow ..> ScoreDialog : létrehozza
+    GameWindow ..> SaveScoreRequest : létrehozza
+    BoardView --> GameModel
+    BoardView ..> GameStateDto : megjeleníti
+    ScoreDialog --> GameModel
+    ScoreDialog ..> ScoreDto : megjeleníti
+    Flood ..> GameModel : létrehozza
+    Flood ..> JdbcScoreRepository : létrehozza
+    Flood ..> GameWindow : létrehozza

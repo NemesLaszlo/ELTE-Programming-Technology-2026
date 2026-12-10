@@ -1,0 +1,6 @@
+{
+    // A pom.xml változásait (pl. a JDBC-meghajtókat) a VS Code magától átveszi.
+    "java.configuration.updateBuildConfiguration": "automatic",
+    // Minden VS Code-ból indított futtatáshoz (az SQLite-meghajtó miatt).
+    "java.debug.settings.vmArgs": "--enable-native-access=ALL-UNNAMED"
+}

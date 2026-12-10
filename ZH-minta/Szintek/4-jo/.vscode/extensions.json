@@ -1,0 +1,4 @@
+{
+    // A VS Code megnyitáskor felajánlja a Java-bővítménycsomag telepítését, ha még nincs meg.
+    "recommendations": ["vscjava.vscode-java-pack"]
+}

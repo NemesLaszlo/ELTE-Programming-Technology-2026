@@ -1,0 +1,67 @@
+classDiagram
+    direction TB
+
+    namespace model {
+        class Leaderboard {
+            ~TOP_LIMIT : int = 10$
+            ~MAX_NAME_LENGTH : int = 30$
+            -NAME_PATTERN : Pattern$
+            -repository : ScoreRepository
+            ~Leaderboard(repository : ScoreRepository)
+            ~save(name : String, size : BoardSize, steps : int, seconds : int)
+            ~top(size : BoardSize) List~ScoreDto~
+            ~toDto(rank : int, score : Score) ScoreDto$
+            ~isValidName(name : String) boolean$
+        }
+        class Score {
+            <<record>>
+            name : String
+            boardSize : int
+            steps : int
+            seconds : int
+            playedAt : LocalDateTime
+        }
+        class ScoreDto {
+            <<record>>
+            rank : int
+            name : String
+            steps : int
+            seconds : int
+            playedAt : LocalDateTime
+        }
+        class ScoreRepository {
+            <<interface>>
+            +save(score : Score)
+            +findTop(boardSize : int, limit : int) List~Score~
+        }
+        class StorageException {
+            +StorageException(message : String, cause : Throwable)
+        }
+    }
+
+    namespace persistence {
+        class JdbcScoreRepository {
+            -CREATE_TABLE : String$
+            -INSERT_SCORE : String$
+            -SELECT_TOP : String$
+            -url : String
+            -tableChecked : boolean
+            +JdbcScoreRepository(dbFile : String)
+            +save(score : Score)
+            +findTop(boardSize : int, limit : int) List~Score~
+            -connect() Connection
+        }
+    }
+
+    class GameModel {
+        <<ld. fent>>
+    }
+
+    GameModel "1" *-- "1" Leaderboard : leaderboard
+    Leaderboard --> ScoreRepository : repository
+    Leaderboard ..> Score : létrehozza
+    Leaderboard ..> ScoreDto : létrehozza
+    JdbcScoreRepository ..|> ScoreRepository
+    JdbcScoreRepository ..> Score : menti / létrehozza
+    JdbcScoreRepository ..> StorageException : dobja
+    StorageException --|> Exception

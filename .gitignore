@@ -207,3 +207,7 @@ README.html
 /11/Databases - Copy/nbproject/private/
 /11/Databases2/dist/
 /11/Databases2/nbproject/private/
+
+### ZH: the starter project and the sample test keep their VS Code settings
+!ZH-kiindulo/.vscode/
+!ZH-minta/**/.vscode/

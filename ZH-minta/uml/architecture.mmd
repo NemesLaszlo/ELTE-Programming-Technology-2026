@@ -1,0 +1,30 @@
+flowchart TB
+    subgraph view["view – NÉZET (Swing): csak a GameModel-t hívja, csak DTO-t lát"]
+        GW[GameWindow]
+        BV[BoardView]
+        SD[ScoreDialog]
+    end
+    subgraph model["model – MODELL és BACKEND (nincs Swing, nincs SQL)"]
+        GM["GameModel<br/>a backend egyetlen belépési pontja"]
+        DTO["DTO-k<br/>GameStateDto, ScoreDto ↑<br/>SaveScoreRequest ↓"]
+        B[Board]
+        BS[BoardSize]
+        GL[[GameListener]]
+        LB["Leaderboard<br/>save, top → ScoreDto<br/>modell: Score"]
+        SR[/"ScoreRepository<br/>interfész"/]
+    end
+    subgraph persistence["persistence – PERZISZTENCIA (JDBC, SQL)"]
+        JSR["JdbcScoreRepository<br/>CREATE TABLE, INSERT, SELECT"]
+    end
+    DB[(flood.db<br/>SQLite)]
+
+    GW -->|"tick, newGame,<br/>saveScore(SaveScoreRequest)"| GM
+    BV -->|"select,<br/>getState() → GameStateDto"| GM
+    SD -->|"topScores(size)<br/>→ List&lt;ScoreDto&gt;"| GM
+    GM -. értesít .-> GL
+    GW -. megvalósítja .-> GL
+    GM -->|"save, top"| LB
+    GM --> B
+    LB -->|"save(Score), findTop(n, 10)"| SR
+    JSR -. megvalósítja .-> SR
+    JSR -->|JDBC| DB

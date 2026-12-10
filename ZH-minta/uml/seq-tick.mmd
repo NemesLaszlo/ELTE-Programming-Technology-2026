@@ -1,0 +1,21 @@
+sequenceDiagram
+    participant T as javax.swing.Timer
+    participant GM as GameModel
+    participant B as Board
+    participant GW as GameWindow
+
+    T->>GM: tick()   [1000 ms-onként, az EDT-n]
+    alt over == true
+        GM-->>T: (nem történik semmi)
+    else játék folyik
+        GM->>GM: elapsedSeconds++
+        opt elapsedSeconds % 15 == 0
+            GM->>B: region()
+            GM->>GM: véletlen mező a területen kívül,<br/>véletlen új szín (nem a régi)
+            GM->>B: paint(r, c, szín)
+            GM->>GW: paintDropped(r, c)
+            GW->>GW: üzenet: "Paint drop: ..."
+        end
+        GM->>GW: gameChanged()
+        GM->>GM: checkEnd()
+    end

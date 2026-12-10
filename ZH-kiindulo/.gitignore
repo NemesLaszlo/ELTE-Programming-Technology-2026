@@ -1,0 +1,41 @@
+# --- Build kimenet (Maven) ---
+target/
+
+# A JDBC-meghajtók jarjai kellenek a repóba, akkor is, ha egy szülő
+# .gitignore minden jart kizár.
+!jdbc-meghajtok/sqlite-jdbc-*.jar
+!jdbc-meghajtok/mysql-connector-j-*.jar
+
+# --- Futás közben keletkező fájlok ---
+# A program a munkakönyvtárba hozza létre az SQLite-adatbázist (pl. game.db).
+*.db
+*.db-journal
+*.log
+
+# --- IDE-k ---
+# NetBeans: a gépfüggő beállítások (az nbactions.xml viszont kell, az a Run beállítás)
+nbproject/private/
+nb-configuration.xml
+# IntelliJ IDEA: a projektfájlokat a pom.xml-ből generálja (a .run/ mappa
+# viszont kell, az a futtatási beállítás)
+.idea/
+*.iml
+out/
+# Eclipse (a VS Code Java-bővítménye is ezeket hozza létre)
+.classpath
+.project
+.settings/
+.factorypath
+bin/
+# VS Code: a .vscode/ mappa kell (futtatási beállítás), nem zárjuk ki
+
+# --- Operációs rendszer ---
+# macOS
+.DS_Store
+._*
+__MACOSX/
+# Windows
+Thumbs.db
+desktop.ini
+# Linux (szerkesztők mentési fájljai)
+*~

@@ -1,0 +1,103 @@
+classDiagram
+    direction TB
+
+    class BoardSize {
+        <<enumeration>>
+        SMALL
+        MEDIUM
+        LARGE
+        -n : int
+        -moveLimit : int
+        +getN() int
+        +getMoveLimit() int
+        +toString() String
+    }
+
+    class Board {
+        ~COLOR_COUNT : int = 6$
+        -DIRECTIONS : int[][]$
+        -size : int
+        -colors : int[][]
+        -Board(colors : int[][])
+        ~random(size : int, random : Random) Board$
+        ~getSize() int
+        ~colorAt(row : int, col : int) int
+        ~region() boolean[][]
+        ~regionSize() int
+        ~flood(color : int) boolean
+        ~paint(row : int, col : int, color : int)
+        ~isUniform() boolean
+        -isInside(row : int, col : int) boolean
+        -checkInside(row : int, col : int)
+        -checkColor(color : int)$
+    }
+
+    class GameListener {
+        <<interface>>
+        +gameChanged()
+        +gameWon(steps : int, seconds : int)
+        +gameLost(steps : int, seconds : int)
+        +paintDropped(row : int, col : int)
+    }
+
+    class GameModel {
+        +COLOR_COUNT : int = 6$
+        +DROP_PERIOD : int = 15$
+        +MAX_NAME_LENGTH : int = 30$
+        -random : Random
+        -leaderboard : Leaderboard
+        -listeners : List~GameListener~
+        -board : Board
+        -boardSize : BoardSize
+        -steps : int
+        -elapsedSeconds : int
+        -over : boolean
+        -won : boolean
+        -scoreSaved : boolean
+        +GameModel(repository : ScoreRepository)
+        +addListener(listener : GameListener)
+        +newGame(size : BoardSize)
+        +select(row : int, col : int)
+        +tick()
+        +getState() GameStateDto
+        +saveScore(request : SaveScoreRequest)
+        +topScores(size : BoardSize) List~ScoreDto~
+        +isValidName(name : String) boolean$
+        -start(size : BoardSize, fresh : Board)
+        -dropPaint()
+        -checkEnd()
+        -fireGameChanged()
+    }
+
+    class GameStateDto {
+        <<record>>
+        boardSize : BoardSize
+        colors : List~List~Integer~~
+        steps : int
+        elapsedSeconds : int
+        flooded : int
+        over : boolean
+        +size() int
+        +colorAt(row : int, col : int) int
+        +moveLimit() int
+    }
+
+    class SaveScoreRequest {
+        <<record>>
+        name : String
+    }
+
+    class Leaderboard {
+        <<toplista, ld. lent>>
+    }
+    class ScoreRepository {
+        <<interface>>
+    }
+
+    GameModel "1" *-- "1" Board : board
+    GameModel --> BoardSize : boardSize
+    GameModel o-- "*" GameListener : listeners
+    GameModel "1" *-- "1" Leaderboard : leaderboard
+    GameModel ..> GameStateDto : létrehozza
+    GameModel ..> SaveScoreRequest : fogadja
+    GameModel ..> ScoreRepository : a konstruktorban kapja

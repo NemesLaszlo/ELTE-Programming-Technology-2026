@@ -1,0 +1,35 @@
+sequenceDiagram
+    actor J as Játékos
+    participant GW as GameWindow
+    participant SD as ScoreDialog
+    box backend
+    participant GM as GameModel
+    participant LB as Leaderboard
+    participant SR as JdbcScoreRepository
+    end
+    participant DB as flood.db
+
+    Note over GW: gameWon → timer.stop(), invokeLater(handleWin)
+    loop amíg a név érvénytelen (askName)
+        GW->>J: showInputDialog("Congratulations … Enter your name …")
+        J-->>GW: "Anna"
+        GW->>GW: strip(), GameModel.isValidName(név)
+    end
+    alt nem Cancel
+        GW->>GM: saveScore(new SaveScoreRequest("Anna"))
+        Note right of GM: nyert? még nem mentett?<br/>méret, steps, seconds: a saját állapotából
+        GM->>LB: save("Anna", méret, steps, seconds)
+        LB->>SR: save(new Score("Anna", n, steps, seconds, most))
+        SR->>DB: INSERT INTO flood_scores …
+        GW->>SD: new ScoreDialog(…).show()
+        SD->>GM: topScores(méret)
+        GM->>LB: top(méret)
+        LB->>SR: findTop(n, 10)
+        SR->>DB: SELECT … ORDER BY steps, seconds LIMIT 10
+        SR-->>LB: List<Score> (modell)
+        LB-->>GM: List<ScoreDto> (helyezéssel)
+        GM-->>SD: List<ScoreDto>
+        J->>SD: Close
+    end
+    GW->>GM: newGame(aktuális méret)
+    GW->>GW: boardView.rebuild(), pack(), timer.restart()

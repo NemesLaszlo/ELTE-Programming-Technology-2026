@@ -1,0 +1,19 @@
+{
+    // VS Code: Run > Start Debugging (F5) vagy Run Without Debugging (Ctrl+F5),
+    // illetve a main fölötti "Run" felirat ezt a beállítást használja.
+    // A munkakönyvtár a projekt mappája (ide kerül az SQLite-adatbázisfájl), az
+    // --enable-native-access az SQLite-meghajtó natív könyvtára miatt kell
+    // (JDK 22-től enélkül figyelmeztet; a MySQL-meghajtónak nem kell, de nem is zavarja).
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "type": "java",
+            "name": "Flood",
+            "request": "launch",
+            "mainClass": "flood.Flood",
+            "projectName": "flood-2",
+            "vmArgs": "--enable-native-access=ALL-UNNAMED",
+            "cwd": "${workspaceFolder}"
+        }
+    ]
+}
