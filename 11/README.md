@@ -416,7 +416,7 @@ CREATE TABLE IF NOT EXISTS colorclicker_results (
     name       VARCHAR(50) NOT NULL,
     size       INTEGER     NOT NULL,     -- 5, 10, 15 vagy 20
     millis     BIGINT      NOT NULL,     -- az idő
-    created_at TIMESTAMP   NOT NULL
+    created_at DATETIME    NOT NULL
 );
 
 SELECT name, size, millis, created_at FROM colorclicker_results

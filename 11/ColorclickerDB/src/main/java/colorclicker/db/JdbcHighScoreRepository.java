@@ -43,7 +43,7 @@ public class JdbcHighScoreRepository implements HighScoreRepository {
                 name       VARCHAR(50) NOT NULL,
                 size       INTEGER     NOT NULL,
                 millis     BIGINT      NOT NULL,
-                created_at TIMESTAMP   NOT NULL
+                created_at DATETIME    NOT NULL
             )""";
     private static final String INSERT
             = "INSERT INTO colorclicker_results (name, size, millis, created_at) VALUES (?, ?, ?, ?)";

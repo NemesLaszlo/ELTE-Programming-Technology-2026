@@ -8,9 +8,9 @@ import java.time.LocalDateTime;
  * Java-objektumként. A tábla oszlopai és a mezők egy az egyben
  * megfelelnek egymásnak:
  *
- *   name VARCHAR(50)     ->  String name
- *   score INTEGER        ->  int score
- *   created_at TIMESTAMP ->  LocalDateTime createdAt
+ *   name VARCHAR(50)    ->  String name
+ *   score INTEGER       ->  int score
+ *   created_at DATETIME ->  LocalDateTime createdAt
  *
  * A felület NEM ezt kapja, hanem a belőle készített HighScoreDto-t
  * (ld. Leaderboard.top): a modell a backend belső ügye, és szabadon

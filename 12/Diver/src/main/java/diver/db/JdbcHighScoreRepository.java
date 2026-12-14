@@ -31,7 +31,8 @@ import java.util.List;
  *
  * Minden SQL-utasítás PreparedStatement, a felhasználótól jövő értékek
  * (név, pontszám) ? helyére kerülnek. Ez véd az SQL injection ellen: a név
- * akkor is csak egy szöveg marad, ha aposztróf vagy SQL-kulcsszó van benne. *
+ * akkor is csak egy szöveg marad, ha aposztróf vagy SQL-kulcsszó van benne.
+ *
  * A tábla neve diver_highscores, nem csak highscores: több alkalmazás ugyanazt az
  * adatbázist használja (a MySQL-ben mind a progtech-et), és ha mindegyik
  * highscores táblába írna, összekeverednének az eredmények (vagy ütközne a
@@ -48,7 +49,7 @@ public class JdbcHighScoreRepository implements HighScoreRepository {
             CREATE TABLE IF NOT EXISTS diver_highscores (
                 name       VARCHAR(50) NOT NULL,
                 score      INTEGER     NOT NULL,
-                created_at TIMESTAMP   NOT NULL
+                created_at DATETIME    NOT NULL
             )""";
     private static final String INSERT
             = "INSERT INTO diver_highscores (name, score, created_at) VALUES (?, ?, ?)";

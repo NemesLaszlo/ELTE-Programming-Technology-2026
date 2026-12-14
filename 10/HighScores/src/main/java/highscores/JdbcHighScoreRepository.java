@@ -38,7 +38,7 @@ public class JdbcHighScoreRepository implements HighScoreRepository {
             CREATE TABLE IF NOT EXISTS highscores (
                 name       VARCHAR(50) NOT NULL,
                 score      INTEGER     NOT NULL,
-                created_at TIMESTAMP   NOT NULL
+                created_at DATETIME    NOT NULL
             )""";
     private static final String INSERT
             = "INSERT INTO highscores (name, score, created_at) VALUES (?, ?, ?)";

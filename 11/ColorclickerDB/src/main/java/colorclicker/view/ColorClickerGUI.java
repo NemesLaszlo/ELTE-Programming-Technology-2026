@@ -198,7 +198,8 @@ public class ColorClickerGUI {
     private void showDatabaseError(StorageException e) {
         JOptionPane.showMessageDialog(frame,
                 "The database is not available:\n" + e.getMessage()
-                + "\n\nIs the MySQL container running? (See Database.java and the README.)",
+                + "\n\nCheck the settings in Database.java; with MySQL, is the"
+                + " server (the container) running? See the README.",
                 "Database error", JOptionPane.ERROR_MESSAGE);
     }
 

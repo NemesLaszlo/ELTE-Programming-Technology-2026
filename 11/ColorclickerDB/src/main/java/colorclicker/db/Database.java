@@ -1,9 +1,5 @@
 package colorclicker.db;
 
-import java.sql.Connection;
-import java.sql.DriverManager;
-import java.sql.SQLException;
-
 /**
  * Az adatbázis-kapcsolat adatai egy helyen. Csak itt kell átírni valamit,
  * ha SQLite helyett a Dockerben futó MySQL-t használjuk: a program többi
@@ -14,6 +10,11 @@ import java.sql.SQLException;
  * adatbázisát több alkalmazás is használja, ezért a tábla neve egyedi
  * (colorclicker_results, ld. JdbcHighScoreRepository). Ugyanaz az osztály,
  * mint a 10. heti HighScores és a Dodger projektben.
+ *
+ * Ez az osztály csak az adatokat tartja, kapcsolatot nem nyit: azt a
+ * JdbcHighScoreRepository teszi, ezekkel az adatokkal, minden művelethez
+ * külön (try-with-resources). Így a kapcsolat megnyitása és lezárása
+ * egyetlen osztályban van.
  */
 public final class Database {
 
@@ -38,18 +39,6 @@ public final class Database {
     // public static final String PASSWORD = "progtech";
 
     private Database() {
-    }
-
-    /**
-     * Új kapcsolat az adatbázishoz. A hívó felelőssége lezárni: mindig
-     * try-with-resources-ben használjuk (ld. JdbcHighScoreRepository).
-     *
-     * @return a megnyitott kapcsolat
-     * @throws SQLException ha nem sikerül kapcsolódni (nem fut a szerver,
-     * rossz jelszó, nincs ilyen adatbázis, ...)
-     */
-    public static Connection connect() throws SQLException {
-        return DriverManager.getConnection(URL, USER, PASSWORD);
     }
 
 }

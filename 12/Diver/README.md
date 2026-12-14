@@ -309,7 +309,6 @@ classDiagram
         }
         class Database {
             +URL, USER, PASSWORD : String$
-            +connect()$ Connection
         }
     }
 
@@ -579,7 +578,7 @@ A játék végén a nézet a `game.saveScore(new SaveScoreRequest(name))`-t hív
 CREATE TABLE IF NOT EXISTS diver_highscores (
     name       VARCHAR(50) NOT NULL,
     score      INTEGER     NOT NULL,
-    created_at TIMESTAMP   NOT NULL
+    created_at DATETIME    NOT NULL
 );
 INSERT INTO diver_highscores (name, score, created_at) VALUES (?, ?, ?);
 SELECT name, score, created_at FROM diver_highscores ORDER BY score DESC, created_at ASC LIMIT ?;

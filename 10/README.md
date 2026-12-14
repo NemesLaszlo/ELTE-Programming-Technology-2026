@@ -224,7 +224,7 @@ Egy **relációs adatbázis** táblákból áll. Egy **tábla** olyan, mint egy 
 CREATE TABLE IF NOT EXISTS highscores (
     name       VARCHAR(50) NOT NULL,     -- szöveg, legfeljebb 50 karakter, kötelező
     score      INTEGER     NOT NULL,     -- egész szám
-    created_at TIMESTAMP   NOT NULL      -- dátum és idő
+    created_at DATETIME    NOT NULL      -- dátum és idő (időzóna nélkül, mint a LocalDateTime)
 );
 
 -- Egy sor beszúrása
@@ -266,7 +266,7 @@ public void save(HighScore highScore) throws StorageException {
         statement.setTimestamp(3, Timestamp.valueOf(highScore.createdAt()));
         statement.executeUpdate();
     } catch (SQLException e) {
-        throw new StorageException("Az eredmény mentése nem sikerült: " + e.getMessage(), e);
+        throw new StorageException("Could not save the score: " + e.getMessage(), e);
     }
 }
 
@@ -283,7 +283,7 @@ public List<HighScore> findTop(int limit) throws StorageException {
             }
         }
     } catch (SQLException e) {
-        throw new StorageException("A ranglista olvasása nem sikerült: " + e.getMessage(), e);
+        throw new StorageException("Could not read the leaderboard: " + e.getMessage(), e);
     }
     return result;
 }
@@ -334,7 +334,7 @@ Ez az, amit a nagy keretrendszerek (JPA/Hibernate, Entity Framework) "code-first
 CREATE TABLE IF NOT EXISTS highscores (
     name       VARCHAR(50) NOT NULL,
     score      INTEGER     NOT NULL,
-    created_at TIMESTAMP   NOT NULL
+    created_at DATETIME    NOT NULL
 );
 ```
 
@@ -346,7 +346,7 @@ CREATE TABLE IF NOT EXISTS highscores (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
     name       VARCHAR(50) NOT NULL,
     score      INTEGER     NOT NULL,
-    created_at TIMESTAMP   NOT NULL
+    created_at DATETIME    NOT NULL
 );
 
 -- MySQL
@@ -354,7 +354,7 @@ CREATE TABLE IF NOT EXISTS highscores (
     id         INT AUTO_INCREMENT PRIMARY KEY,
     name       VARCHAR(50) NOT NULL,
     score      INTEGER     NOT NULL,
-    created_at TIMESTAMP   NOT NULL
+    created_at DATETIME    NOT NULL
 );
 ```
 
@@ -543,7 +543,6 @@ classDiagram
     }
     class Database {
         +URL, USER, PASSWORD : String$
-        +connect()$ Connection
     }
     HighScores --> Leaderboard : save, top
     HighScores ..> JdbcHighScoreRepository : létrehozza (main)
