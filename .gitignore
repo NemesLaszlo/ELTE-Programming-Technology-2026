@@ -211,3 +211,7 @@ README.html
 ### ZH: the starter project and the sample test keep their VS Code settings
 !ZH-kiindulo/.vscode/
 !ZH-minta/**/.vscode/
+
+### SQLite adatbazis-fajlok (a 10-12. heti projektek futas kozben hozzak letre)
+*.db
+*.db-journal
