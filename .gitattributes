@@ -1,0 +1,19 @@
+# Minden szövegfájl LF sorvéggel kerül a repóba és a munkakönyvtárba is,
+# minden rendszeren (Windows, macOS, Linux), a gépenkénti git-beállítástól
+# (core.autocrlf) függetlenül. A projektmappák saját .gitattributes-a
+# ugyanezt mondja; ez a fájl a mappákon kívüli fájlokra (pl. a heti
+# README-kre) is érvényes.
+* text=auto eol=lf
+
+# Windowsos parancsfájlok: ezeknek CRLF kell.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Bináris fájlok: a git nem nyúl hozzájuk.
+*.jar binary
+*.png binary
+*.jpg binary
+*.gif binary
+*.pdf binary
+*.db  binary
+*.zip binary
