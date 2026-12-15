@@ -1,0 +1,135 @@
+classDiagram
+    direction TB
+
+    class Player {
+        <<enumeration>>
+        WHITE
+        BLACK
+        -label : String
+        -cellState : CellState
+        +other() Player
+        +cellState() CellState
+        +toString() String
+    }
+
+    class CellState {
+        <<enumeration>>
+        EMPTY
+        WHITE
+        BLACK
+        BLOCKED
+    }
+
+    class Position {
+        <<record>>
+        row : int
+        col : int
+    }
+
+    class BoardSize {
+        <<enumeration>>
+        SMALL
+        MEDIUM
+        LARGE
+        -n : int
+        +getN() int
+        +toString() String
+    }
+
+    class Board {
+        -DIRECTIONS : int[][]$
+        -size : int
+        -cells : CellState[][]
+        -rooks : EnumMap
+        -Board(size : int)
+        ~create(size : int, blocked : int, random : Random) Board$
+        ~getSize() int
+        ~cellAt(row : int, col : int) CellState
+        ~rookOf(player : Player) Position
+        ~legalMoves(player : Player) List~Position~
+        ~hasMoves(player : Player) boolean
+        ~move(player : Player, row : int, col : int)
+        ~count(state : CellState) int
+        ~isFull() boolean
+        -place(player : Player, position : Position)
+        -isConnected() boolean
+        -isInside(row : int, col : int) boolean
+        -checkInside(row : int, col : int)
+    }
+
+    class GameListener {
+        <<interface>>
+        +gameChanged()
+        +gameWon(winner : Player, whiteCells : int, blackCells : int)
+        +gameDrawn(whiteCells : int, blackCells : int)
+        +timeUp()
+    }
+
+    class GameModel {
+        +GAME_SECONDS : int = 60$
+        +MAX_NAME_LENGTH : int = 30$
+        -random : Random
+        -leaderboard : Leaderboard
+        -listeners : List~GameListener~
+        -board : Board
+        -boardSize : BoardSize
+        -current : Player
+        -skipped : boolean
+        -remainingSeconds : int
+        -over : boolean
+        -winner : Player
+        -scoreSaved : boolean
+        +GameModel(repository : ScoreRepository)
+        +addListener(listener : GameListener)
+        +newGame(size : BoardSize)
+        +select(row : int, col : int)
+        +tick()
+        +getState() GameStateDto
+        +saveScore(request : SaveScoreRequest)
+        +topScores() List~ScoreDto~
+        +isValidName(name : String) boolean$
+        -finish()
+        -fireGameChanged()
+    }
+
+    class GameStateDto {
+        <<record>>
+        boardSize : BoardSize
+        cells : List~List~CellState~~
+        whiteRook : Position
+        blackRook : Position
+        current : Player
+        skipped : boolean
+        legalMoves : List~Position~
+        whiteCells : int
+        blackCells : int
+        remainingSeconds : int
+        over : boolean
+        +size() int
+        +cellAt(row : int, col : int) CellState
+        +isLegalMove(row : int, col : int) boolean
+    }
+
+    class SaveScoreRequest {
+        <<record>>
+        name : String
+    }
+
+    class Leaderboard {
+        <<toplista, ld. lent>>
+    }
+    class ScoreRepository {
+        <<interface>>
+    }
+
+    GameModel "1" *-- "1" Board : board
+    GameModel --> BoardSize : boardSize
+    GameModel --> Player : current, winner
+    GameModel o-- "*" GameListener : listeners
+    GameModel "1" *-- "1" Leaderboard : leaderboard
+    GameModel ..> GameStateDto : létrehozza
+    GameModel ..> SaveScoreRequest : fogadja
+    GameModel ..> ScoreRepository : a konstruktorban kapja
+    Board --> "2" Position : rooks
+    Board --> CellState : cells
+    Player --> CellState

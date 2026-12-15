@@ -1,0 +1,62 @@
+classDiagram
+    direction TB
+
+    namespace model {
+        class Leaderboard {
+            ~TOP_LIMIT : int = 10$
+            ~MAX_NAME_LENGTH : int = 30$
+            -NAME_PATTERN : Pattern$
+            -repository : ScoreRepository
+            ~Leaderboard(repository : ScoreRepository)
+            ~addWin(name : String)
+            ~top() List~ScoreDto~
+            ~toDto(rank : int, score : Score) ScoreDto$
+            ~isValidName(name : String) boolean$
+        }
+        class Score {
+            <<record>>
+            name : String
+            wins : int
+        }
+        class ScoreDto {
+            <<record>>
+            rank : int
+            name : String
+            wins : int
+        }
+        class ScoreRepository {
+            <<interface>>
+            +addWin(name : String)
+            +findTop(limit : int) List~Score~
+        }
+        class StorageException {
+            +StorageException(message : String, cause : Throwable)
+        }
+    }
+
+    namespace persistence {
+        class JdbcScoreRepository {
+            -CREATE_TABLE : String$
+            -ADD_WIN : String$
+            -INSERT_PLAYER : String$
+            -SELECT_TOP : String$
+            -url : String
+            -tableChecked : boolean
+            +JdbcScoreRepository(dbFile : String)
+            +addWin(name : String)
+            +findTop(limit : int) List~Score~
+            -connect() Connection
+        }
+    }
+
+    class GameModel {
+        <<ld. fent>>
+    }
+
+    GameModel "1" *-- "1" Leaderboard : leaderboard
+    Leaderboard --> ScoreRepository : repository
+    Leaderboard ..> ScoreDto : létrehozza
+    JdbcScoreRepository ..|> ScoreRepository
+    JdbcScoreRepository ..> Score : létrehozza
+    JdbcScoreRepository ..> StorageException : dobja
+    StorageException --|> Exception

@@ -1,0 +1,35 @@
+sequenceDiagram
+    actor J as Játékos
+    participant BV as BoardView
+    participant GM as GameModel
+    participant B as Board
+    participant GW as GameWindow
+
+    J->>BV: kattintás az (r, c) mezőre
+    BV->>GM: select(r, c)
+    alt over, vagy (r, c) nincs a legalMoves(current) között
+        GM-->>BV: (nem történik semmi)
+    else szabályos lépés
+        GM->>B: move(current, r, c)
+        Note right of B: a megtett út (a célmezővel együtt)<br/>a játékos színét kapja
+        alt a tábla nem telt meg, és a másik bástya léphet
+            GM->>GM: current = másik játékos, skipped = false
+            GM->>GW: gameChanged()
+        else a tábla nem telt meg, a másik bástya nem léphet
+            GM->>GM: skipped = true (ugyanaz a játékos lép újra)
+            GM->>GW: gameChanged()
+        else a tábla megtelt
+            GM->>GM: finish(): over = true, mezők megszámolása
+            GM->>GW: gameChanged()
+            alt az egyik játékosnak több mezője van
+                GM->>GW: gameWon(winner, white, black)
+            else egyenlő
+                GM->>GW: gameDrawn(white, black)
+            end
+        end
+        Note over BV,GW: a gameChanged() hatására
+        GW->>BV: refresh()
+        BV->>GM: getState()
+        GM-->>BV: GameStateDto (pillanatkép)
+        GW->>GW: állapotsor frissítése a DTO-ból
+    end

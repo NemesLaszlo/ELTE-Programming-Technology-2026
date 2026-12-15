@@ -53,3 +53,4 @@ The course requirements are:
 **Preparing for the computer lab test**:
 - [`ZH-kiindulo`](ZH-kiindulo/) – **starter project** for the test: an empty Maven project that opens and runs in NetBeans, IntelliJ IDEA and VS Code without any setup, with both the SQLite and the MySQL JDBC driver (detailed description in Hungarian: `README.md`, `README.pdf`)
 - [`ZH-minta`](ZH-minta/) – **sample test with solution**: task sheet (`FELADAT.md`, `FELADAT.pdf`), the full solution (`Flood`), and separately the state of the solution for grades 2, 3 and 4 (`Szintek`)
+- [`SzinezosSakk`](SzinezosSakk/) – **official sample test with solution** (Coloring Chess): the original task sheet (`FELADAT.pdf`, as text: `FELADAT.md`) with the attached rook images, the full solution (`ColoringChess`), and separately the state of the solution for grades 2, 3 and 4 (`Szintek`)

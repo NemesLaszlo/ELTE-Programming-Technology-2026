@@ -1,0 +1,24 @@
+sequenceDiagram
+    actor J as Játékos
+    participant GW as GameWindow
+    participant SD as ScoreDialog
+    box backend
+    participant GM as GameModel
+    participant LB as Leaderboard
+    participant SR as JdbcScoreRepository
+    end
+    participant DB as coloringchess.db
+
+    J->>GW: Game ▸ High scores
+    GW->>GW: timer.stop()
+    GW->>SD: new ScoreDialog(frame, model)
+    SD->>GM: topScores()
+    GM->>LB: top()
+    LB->>SR: findTop(10)
+    SR->>DB: SELECT name, wins … ORDER BY wins DESC, name LIMIT ?
+    SR-->>LB: List<Score> (modell)
+    LB-->>GM: List<ScoreDto> (helyezéssel)
+    GM-->>SD: List<ScoreDto>
+    GW->>SD: show() (modális)
+    J->>SD: Close
+    GW->>GW: timer.start() (ha futott)

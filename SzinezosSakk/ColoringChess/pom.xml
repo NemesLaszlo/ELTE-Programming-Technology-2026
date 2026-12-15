@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>hu.elte.progtech</groupId>
+    <artifactId>coloringchess</artifactId>
+    <version>1.0-SNAPSHOT</version>
+    <packaging>jar</packaging>
+    <name>coloringchess</name>
+    <description>Színezős sakk – hivatalos minta-ZH, teljes megoldás (Model-View, SQLite, Swing Timer)</description>
+
+    <properties>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <!-- A minimum: JDK 21. Ez a nyelvi szint, a projekt minden újabb JDK-n
+             (25, ...) is fordul és fut; a régebbit az enforcer utasítja el.
+             Fix érték, mert az IntelliJ a pom.xml importálásakor a saját JVM-je
+             szerint értelmezné a JDK-tól függő értékeket, ami eltérhet a
+             projekt JDK-jától. -->
+        <maven.compiler.release>21</maven.compiler.release>
+        <!-- A főosztály. NetBeansben a Run (F6) az nbactions.xml alapján indul,
+             IntelliJ-ben a .run/ColoringChess.run.xml, VS Code-ban a .vscode/launch.json
+             alapján, parancssorból az "mvn compile exec:java" és a "java -jar"
+             ezt használja. -->
+        <exec.mainClass>coloringchess.ColoringChess</exec.mainClass>
+    </properties>
+
+    <dependencies>
+        <!-- SQLite JDBC-meghajtó: egyetlen jar, nincs további függősége.
+             Az adatbázis egy fájl (coloringchess.db), szerver nem kell hozzá. -->
+        <dependency>
+            <groupId>org.xerial</groupId>
+            <artifactId>sqlite-jdbc</artifactId>
+            <version>3.55.0.0</version>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <!-- Ha a JDK régebbi a minimumnál, érthető hibaüzenettel áll le. -->
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-enforcer-plugin</artifactId>
+                <version>3.7.0</version>
+                <executions>
+                    <execution>
+                        <id>require-java</id>
+                        <goals>
+                            <goal>enforce</goal>
+                        </goals>
+                        <configuration>
+                            <rules>
+                                <requireJavaVersion>
+                                    <version>[21,)</version>
+                                    <message>A projekthez JDK 21 vagy újabb kell.</message>
+                                </requireJavaVersion>
+                            </rules>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-clean-plugin</artifactId>
+                <version>3.5.0</version>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-resources-plugin</artifactId>
+                <version>3.5.0</version>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.16.0</version>
+                <configuration>
+                    <!-- Minden figyelmeztetést kérünk a fordítótól. A nézet
+                         osztályai nem öröklődnek a Swing-osztályokból (JFrame,
+                         JPanel, JDialog), hanem használják őket, ezért a
+                         szokásos kivételek (-serial, -this-escape) itt nem
+                         kellenek: a kód teljesen figyelmeztetésmentes. -->
+                    <compilerArgs>
+                        <arg>-Xlint:all</arg>
+                    </compilerArgs>
+                </configuration>
+            </plugin>
+            <plugin>
+                <!-- A ZH-n nem kell tesztet írni; a plugin csak azért van itt,
+                     mert a Maven buildje (install) a teszt-fázison is átmegy. -->
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.6.1</version>
+            </plugin>
+            <plugin>
+                <!-- A jar fájlba beírjuk a főosztályt és a target/lib-be
+                     másolt függőségeket, így futtatható (mvn package után):
+                     java -jar target/coloringchess-1.0-SNAPSHOT.jar -->
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-jar-plugin</artifactId>
+                <version>3.5.1</version>
+                <configuration>
+                    <archive>
+                        <manifest>
+                            <mainClass>${exec.mainClass}</mainClass>
+                            <addClasspath>true</addClasspath>
+                            <classpathPrefix>lib/</classpathPrefix>
+                        </manifest>
+                        <manifestEntries>
+                            <!-- java -jar esetén ugyanaz, mint a surefire-nél
+                                 az enable-native-access kapcsoló. -->
+                            <Enable-Native-Access>ALL-UNNAMED</Enable-Native-Access>
+                        </manifestEntries>
+                    </archive>
+                </configuration>
+            </plugin>
+            <plugin>
+                <!-- mvn package: a futáshoz szükséges jarokat (sqlite-jdbc)
+                     a target/lib mappába másolja. -->
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-dependency-plugin</artifactId>
+                <version>3.11.0</version>
+                <executions>
+                    <execution>
+                        <id>copy-dependencies</id>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>copy-dependencies</goal>
+                        </goals>
+                        <configuration>
+                            <outputDirectory>${project.build.directory}/lib</outputDirectory>
+                            <includeScope>runtime</includeScope>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <!-- NetBeansben a Build (mvn install) használja. -->
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-install-plugin</artifactId>
+                <version>3.2.0</version>
+            </plugin>
+            <plugin>
+                <!-- Futtatás parancssorból, fordítás után (Windowson, macOS-en és Linuxon is):
+                     mvn compile exec:java -->
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>3.8.0</version>
+                <configuration>
+                    <mainClass>${exec.mainClass}</mainClass>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>

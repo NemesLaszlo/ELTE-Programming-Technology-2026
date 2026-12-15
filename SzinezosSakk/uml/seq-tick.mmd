@@ -1,0 +1,25 @@
+sequenceDiagram
+    participant T as javax.swing.Timer
+    participant GM as GameModel
+    participant GW as GameWindow
+    actor J as Játékos
+
+    T->>GM: tick()   [1000 ms-onként, az EDT-n]
+    alt over == true
+        GM-->>T: (nem történik semmi)
+    else játék folyik
+        GM->>GM: remainingSeconds--
+        alt remainingSeconds > 0
+            GM->>GW: gameChanged()
+            GW->>GW: "Time left: 00:42"
+        else lejárt az idő
+            GM->>GM: over = true
+            GM->>GW: gameChanged()
+            GM->>GW: timeUp()
+            GW->>GW: timer.stop(), invokeLater(...)
+            GW->>J: "Time is up! ..." (üzenet)
+            J-->>GW: OK
+            GW->>GM: newGame(aktuális méret)
+            GW->>GW: boardView.rebuild(), timer.restart()
+        end
+    end

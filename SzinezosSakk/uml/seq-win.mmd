@@ -1,0 +1,29 @@
+sequenceDiagram
+    actor J as Játékos
+    participant GW as GameWindow
+    box backend
+    participant GM as GameModel
+    participant LB as Leaderboard
+    participant SR as JdbcScoreRepository
+    end
+    participant DB as coloringchess.db
+
+    Note over GW: gameWon → timer.stop(), invokeLater(handleWin)
+    loop amíg a név érvénytelen (askName)
+        GW->>J: showInputDialog("Congratulations … Enter the name of the winner …")
+        J-->>GW: "Anna"
+        GW->>GW: strip(), GameModel.isValidName(név)
+    end
+    alt nem Cancel
+        GW->>GM: saveScore(new SaveScoreRequest("Anna"))
+        Note right of GM: van győztes? még nem mentett?
+        GM->>LB: addWin("Anna")
+        LB->>SR: addWin("Anna")
+        SR->>DB: UPDATE … SET wins = wins + 1 WHERE name = ?
+        opt 0 sor változott (új játékos)
+            SR->>DB: INSERT … (name, wins) VALUES (?, 1)
+        end
+    end
+    Note over GW: a névbekérő ablak bezárult
+    GW->>GM: newGame(aktuális méret)
+    GW->>GW: boardView.rebuild(), pack(), timer.restart()

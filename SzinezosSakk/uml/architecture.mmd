@@ -1,0 +1,31 @@
+flowchart TB
+    subgraph view["view – NÉZET (Swing): csak a GameModel-t hívja, csak DTO-t lát"]
+        GW[GameWindow]
+        BV[BoardView]
+        SD[ScoreDialog]
+    end
+    subgraph model["model – MODELL és BACKEND (nincs Swing, nincs SQL)"]
+        GM["GameModel<br/>a backend egyetlen belépési pontja"]
+        DTO["DTO-k<br/>GameStateDto, ScoreDto ↑<br/>SaveScoreRequest ↓"]
+        B["Board<br/>bástyák, lépések, színezés"]
+        BS["Player, CellState,<br/>Position, BoardSize"]
+        GL[/"GameListener<br/>interfész"/]
+        LB["Leaderboard<br/>addWin, top → ScoreDto<br/>modell: Score"]
+        SR[/"ScoreRepository<br/>interfész"/]
+    end
+    subgraph persistence["persistence – PERZISZTENCIA (JDBC, SQL)"]
+        JSR["JdbcScoreRepository<br/>CREATE TABLE, UPDATE, INSERT, SELECT"]
+    end
+    DB[(coloringchess.db<br/>SQLite)]
+
+    GW -->|"tick, newGame,<br/>saveScore(SaveScoreRequest)"| GM
+    BV -->|"select,<br/>getState() → GameStateDto"| GM
+    SD -->|"topScores()<br/>→ List&lt;ScoreDto&gt;"| GM
+    GM -. értesít .-> GL
+    GW -. megvalósítja .-> GL
+    GM -->|"addWin, top"| LB
+    GM --> B
+    GM --> BS
+    LB -->|"addWin(name), findTop(10)"| SR
+    JSR -. megvalósítja .-> SR
+    JSR -->|JDBC| DB

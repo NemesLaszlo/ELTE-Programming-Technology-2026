@@ -1,0 +1,91 @@
+classDiagram
+    direction TB
+
+    namespace view {
+        class GameWindow {
+            -model : GameModel
+            -frame : JFrame
+            -boardView : BoardView
+            -statusLabel : JLabel
+            -messageLabel : JLabel
+            -timer : Timer
+            +GameWindow(model : GameModel)
+            +show()
+            +gameChanged()
+            +gameWon(winner : Player, whiteCells : int, blackCells : int)
+            +gameDrawn(whiteCells : int, blackCells : int)
+            +timeUp()
+            -handleWin(winner : Player, whiteCells : int, blackCells : int)
+            -endWithMessage(message : String, title : String)
+            -askName(message : String, winner : Player) String
+            -saveScore(name : String)
+            -startNewGame(size : BoardSize)
+            -showScores()
+            -createMenuBar() JMenuBar
+            -showDatabaseError(ex : StorageException)
+            -formatTime(seconds : int) String$
+        }
+        class BoardView {
+            -EMPTY_LIGHT, EMPTY_DARK : Color$
+            -WHITE_COLOR, BLACK_COLOR : Color$
+            -BLOCKED_COLOR, GRID, HIGHLIGHT : Color$
+            -BOARD_PIXELS : int = 480$
+            -whiteRookImage, blackRookImage : Image
+            -model : GameModel
+            -panel : JPanel
+            -buttons : JButton[][]
+            -whiteRookIcon, blackRookIcon : Icon
+            -highlight, plain : Border
+            +BoardView(model : GameModel)
+            +getComponent() JComponent
+            +rebuild()
+            +refresh()
+            -colorOf(state : CellState, row : int, col : int) Color$
+            -createButton(row : int, col : int, cellSize : int) JButton
+            -loadImage(path : String) Image$
+        }
+        class ScoreDialog {
+            -COLUMNS : String[]$
+            -dialog : JDialog
+            -tableModel : DefaultTableModel
+            +ScoreDialog(owner : JFrame, model : GameModel)
+            +show()
+            -load(model : GameModel)
+        }
+    }
+
+    class ColoringChess {
+        -DB_FILE : String$
+        +main(args : String[])$
+        -useCrossPlatformLookAndFeel()$
+    }
+
+    class GameModel {
+        <<backend>>
+    }
+    class GameListener {
+        <<interface>>
+    }
+    class GameStateDto {
+        <<record>>
+    }
+    class ScoreDto {
+        <<record>>
+    }
+    class SaveScoreRequest {
+        <<record>>
+    }
+    class JdbcScoreRepository
+
+    GameWindow ..|> GameListener
+    GameWindow --> GameModel
+    GameWindow "1" *-- "1" BoardView
+    GameWindow ..> ScoreDialog : létrehozza
+    GameWindow ..> SaveScoreRequest : létrehozza
+    BoardView --> GameModel
+    BoardView ..> GameStateDto : megjeleníti
+    ScoreDialog ..> GameModel
+    ScoreDialog ..> ScoreDto : megjeleníti
+    ColoringChess ..> GameModel : létrehozza
+    ColoringChess ..> JdbcScoreRepository : létrehozza
+    ColoringChess ..> GameWindow : létrehozza

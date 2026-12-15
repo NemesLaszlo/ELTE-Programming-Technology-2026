@@ -1,0 +1,14 @@
+stateDiagram-v2
+    direction LR
+    [*] --> Fut : newGame(size)
+    Fut --> Fut : select(r, c), tick()
+    Fut --> Nyert : megtelt a tábla, nem egyenlő
+    Fut --> Dontetlen : megtelt a tábla, egyenlő
+    Fut --> LejartIdo : lejárt az idő
+    Nyert --> Mentve : saveScore(...)
+    Nyert --> [*]
+    Mentve --> [*]
+    Dontetlen --> [*]
+    LejartIdo --> [*]
+    Dontetlen : Döntetlen
+    LejartIdo : Lejárt idő
